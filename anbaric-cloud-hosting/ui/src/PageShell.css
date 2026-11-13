@@ -69,10 +69,11 @@
 /* The full lockup - the wordmark is in the image, so nothing spells the name
    beside it; the alt text carries it for screen readers. */
 .ds-page-brand__logo {
-  height: 5rem;
+  flex: none;
   width: auto;
   max-width: 100%;
-  flex: 0 0 auto;
+  height: 8rem;
+  margin-bottom: 2rem;
 }
 
 /* The logo already names the product at the top of the page, so the heading
