@@ -188,9 +188,9 @@ class PushConsumer implements Consumer {
 
             try {
                 await this.client.request("POST", "/queue/confirm", message);
-            } catch {
-                // Unconfirmed, so the platform will offer it again; don't start
-                // work that would then be duplicated by that redelivery.
+            } catch (error) {
+                const reason = error instanceof Error ? error.message : String(error);
+                console.warn(`[${message.workflowId}] job ${message.jobId} was not started, since taking it from the queue failed: ${reason}; the platform will offer it again`);
                 continue;
             }
 
