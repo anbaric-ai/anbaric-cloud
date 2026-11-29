@@ -296,10 +296,10 @@ resource "aws_iam_role_policy" "platform_deploys_apps" {
       },
       {
         # The app secret store: every secret this tenant's apps keep lives under
-        # anbaric/<tenant>/<app>/, and the role reaches nothing outside it.
+        # <secret prefix>/apps/<app>/, and the role reaches nothing outside it.
         Effect   = "Allow"
         Action   = ["secretsmanager:CreateSecret", "secretsmanager:PutSecretValue", "secretsmanager:GetSecretValue", "secretsmanager:DeleteSecret"]
-        Resource = "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:anbaric/${var.tenant == "" ? "local" : var.tenant}/*"
+        Resource = "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:${local.secret_prefix}/apps/*"
       },
       {
         # ListSecrets has no resource-level grant; the store filters to its own

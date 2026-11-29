@@ -104,13 +104,16 @@ const buildLayer = process.env.ANBARIC_BUILD_LAYER === "docker"
 // Secrets are owned by an app: each app gets its own namespace. AWS-backed
 // stores fold the tenant and the app into their name prefix - Secrets Manager
 // is account-wide, so the tenant is what keeps two customers' "crm" apart, and
-// the task role is scoped to that same prefix. They are stateless, built per
-// request; the in-memory local store is cached per app so its data persists.
+// the task role is scoped to that same prefix. ANBARIC_APP_SECRET_PREFIX names
+// the tenant's part of it, so one account can hold several environments; a
+// stack that does not set it keeps anbaric/<tenant>/. They are stateless, built
+// per request; the in-memory local store is cached per app so its data persists.
 const secretsManagerClient = process.env.AWS_REGION ? new SecretsManagerClient({}) : undefined;
+const appSecretPrefix = process.env.ANBARIC_APP_SECRET_PREFIX || `anbaric/${process.env.ANBARIC_TENANT ?? "local"}/`;
 const localSecretStores = new Map<string, InMemorySecretStore>();
 const secretStoreFor = (appId : string) : SecretStore =>
     secretsManagerClient
-        ? new SecretsManagerSecretStore(secretsManagerClient, `anbaric/${process.env.ANBARIC_TENANT ?? "local"}/${appId}/`)
+        ? new SecretsManagerSecretStore(secretsManagerClient, `${appSecretPrefix}${appId}/`)
         : localSecretStores.get(appId) ?? localSecretStores.set(appId, new InMemorySecretStore()).get(appId)!;
 
 const authenticator = await loadAuthenticator(process.env.ANBARIC_AUTHENTICATOR);

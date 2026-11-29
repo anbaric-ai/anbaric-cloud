@@ -6,6 +6,11 @@ resource "aws_ecr_repository" "platform" {
 locals {
   image_sources_hash = var.build_image ? sha1(join("", [for file in fileset(var.source_root, "{*/src/**,*/tsconfig.build.json,tsconfig.build.base.json,anbaric-cloud-hosting/Dockerfile,package-lock.json}") : filesha1("${var.source_root}/${file}")])) : sha1(var.platform_image)
   platform_image     = var.platform_image != "" ? var.platform_image : "${aws_ecr_repository.platform.repository_url}:latest"
+  /* Every secret this tenant has lives under anbaric-tenant/<environment>/<geography>/<slug>/ -
+     platform/ for the stack's own, apps/ for what its apps keep - so neither another
+     deployment nor another region can share a name with it. The control plane writes
+     the database URLs under the same prefix, so the two must agree. */
+  secret_prefix = "anbaric-tenant/${var.environment_name}/${split("-", var.aws_region)[0]}/${var.tenant}"
   # What the platform stamps on the app tasks it launches: the caller's tags and the tenant's name.
   app_task_tags = length(var.resource_tags) == 0 ? {} : merge(var.resource_tags, { "anbaric:tenant" = var.tenant })
 }
@@ -33,16 +38,20 @@ resource "terraform_data" "platform_image" {
    infrastructure, and takes no time at all. The platform never holds a
    credential that can reach any database but its own. */
 data "aws_secretsmanager_secret" "database_url" {
-  name = "anbaric-tenant/${var.tenant}/database-url"
+  name = "${local.secret_prefix}/platform/database-url"
 }
 
 data "aws_secretsmanager_secret" "app_db_url" {
-  name = "anbaric-tenant/${var.tenant}/app-db-url"
+  name = "${local.secret_prefix}/platform/app-db-url"
 }
 
 resource "aws_secretsmanager_secret" "auth0_client_secret" {
-  name                    = "anbaric-${var.environment}/auth0-client-secret"
+  name                    = "${local.secret_prefix}/platform/auth0-client-secret"
   recovery_window_in_days = 0
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_secretsmanager_secret_version" "auth0_client_secret" {
@@ -58,8 +67,12 @@ resource "random_password" "session_signing" {
 }
 
 resource "aws_secretsmanager_secret" "session_signing" {
-  name                    = "anbaric-${var.environment}/session-signing-secret"
+  name                    = "${local.secret_prefix}/platform/session-signing-secret"
   recovery_window_in_days = 0
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_secretsmanager_secret_version" "session_signing" {
@@ -163,6 +176,7 @@ resource "aws_ecs_task_definition" "platform" {
       { name = "ANBARIC_AWS_APP_SQL_URL_SECRET", value = data.aws_secretsmanager_secret.app_db_url.arn },
       ], [for name, value in var.extra_environment : { name = name, value = value }], var.tenant == "" ? [] : [
       { name = "ANBARIC_TENANT", value = var.tenant },
+      { name = "ANBARIC_APP_SECRET_PREFIX", value = "${local.secret_prefix}/apps/" },
       ], var.auth0_domain == "" ? [] : [
       { name = "ANBARIC_AUTHENTICATOR", value = "anbaric-cloud-hosting-auth-auth0" },
       { name = "ANBARIC_AUTH0_DOMAIN", value = var.auth0_domain },

@@ -2,6 +2,19 @@ variable "environment" {
   type = string
 }
 
+/* Which deployment this stack belongs to - prod, staging - as opposed to
+   `environment`, which names this one stack. Several deployments can share an
+   AWS account and region, and the same person gets the same tenant slug in
+   each, so every tenant-level secret is named by it as well as the slug. */
+variable "environment_name" {
+  type = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9]{0,15}$", var.environment_name))
+    error_message = "environment_name must be a short lower-case word, such as prod or staging."
+  }
+}
+
 variable "aws_region" {
   type = string
 }

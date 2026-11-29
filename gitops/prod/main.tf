@@ -119,11 +119,16 @@ module "app_database" {
   instance_class      = "db.t4g.small"
 }
 
-/* The platform reads both URLs from Secrets Manager by name. In the hosted
-   estate the control plane writes them while creating the tenant's databases;
-   here there is one tenant per cluster, so the master credential is its own. */
+/* The platform reads both URLs from Secrets Manager by name, under the
+   tenant's secret prefix. In the hosted estate the control plane writes them
+   while creating the tenant's databases; here there is one tenant per
+   cluster, so the master credential is its own. */
+locals {
+  tenant_secret_prefix = "anbaric-tenant/prod/${split("-", var.aws_region)[0]}/${var.tenant}"
+}
+
 resource "aws_secretsmanager_secret" "database_url" {
-  name                    = "anbaric-tenant/${var.tenant}/database-url"
+  name                    = "${local.tenant_secret_prefix}/platform/database-url"
   recovery_window_in_days = 0
 }
 
@@ -133,7 +138,7 @@ resource "aws_secretsmanager_secret_version" "database_url" {
 }
 
 resource "aws_secretsmanager_secret" "app_db_url" {
-  name                    = "anbaric-tenant/${var.tenant}/app-db-url"
+  name                    = "${local.tenant_secret_prefix}/platform/app-db-url"
   recovery_window_in_days = 0
 }
 
@@ -150,9 +155,10 @@ module "platform" {
     aws.us_east_1 = aws.us_east_1
   }
 
-  environment = "prod"
-  aws_region  = var.aws_region
-  source_root = "${path.root}/../.."
+  environment      = "prod"
+  environment_name = "prod"
+  aws_region       = var.aws_region
+  source_root      = "${path.root}/../.."
 
   vpc_id                          = module.cell.vpc_id
   subnet_ids                      = module.cell.subnet_ids
