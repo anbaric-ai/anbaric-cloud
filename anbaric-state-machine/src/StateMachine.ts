@@ -23,6 +23,7 @@ import {NotifierFactory} from "./notifications/NotifierFactory.js";
 import {ConsumerFactory} from "./scheduling/ConsumerFactory.js";
 import {AuditorFactory} from "./auditing/AuditorFactory.js";
 import {Code} from "./actors/Code.js";
+import {LEGACY_SCHEDULED_FOR_PROPERTY} from "./scheduling/legacyScheduledFor.js";
 
 class StateMachine implements AppAware {
 
@@ -72,10 +73,11 @@ class StateMachine implements AppAware {
             [...this.states.values()], [...this.dataSchema.values()]);
     }
 
-    async startJob(properties?: Map<string, any>, actor : Actor = this.machineActor): Promise<Job> {
+    async startJob(properties?: Map<string, any>, actor : Actor = this.machineActor, scheduledFor? : Date): Promise<Job> {
 
         const job = new Job(crypto.randomUUID(), properties, this.startState, this.workflowId,
-            this.getAppId(), actor?.id ?? this.workflowId);
+            this.getAppId(), actor?.id ?? this.workflowId, undefined, undefined, undefined, undefined, undefined, undefined,
+            undefined, scheduledFor);
 
         if (! this.validateProperties(properties ?? new Map(), true)) throw new Error("Invalid properties");
         if (! this.authorizeActor(actor, job)) throw new Error("Unauthorized");
@@ -296,6 +298,8 @@ class StateMachine implements AppAware {
 
     private propertyProblem(key : string, value : any) : string | undefined {
         const definition = this.dataSchema.get(key);
+        // Legacy back-compat: see legacyScheduledFor.ts.
+        if (! definition && key === LEGACY_SCHEDULED_FOR_PROPERTY) return undefined;
         if (! definition) return "is not declared in the data schema";
         if (! definition.validation(value)) return "failed its validation";
         return undefined;

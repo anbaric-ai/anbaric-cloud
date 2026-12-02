@@ -2,6 +2,7 @@ import {JobRunSchedulePersistence, ScheduledRun} from "anbaric-tsapi";
 import {StateMachine} from "../StateMachine.js";
 import {JobRunSchedulePersistenceFactory} from "./JobRunSchedulePersistenceFactory.js";
 import {Schedule} from "./Schedule.js";
+import {LEGACY_SCHEDULED_FOR_PROPERTY} from "./legacyScheduledFor.js";
 
 const DEFAULT_TICK_INTERVAL_MS = 10_000;
 const DEFAULT_LOOKAHEAD_MS = 1000 * 60 * 60 * 24;
@@ -108,7 +109,11 @@ class JobRunScheduler {
         for (const run of await this.persistence.claimDue(now)) {
             const scheduled = this.machines.get(this.key(run.appId, run.workflowId));
             if (!scheduled) continue;
-            await scheduled.machine.startJob(this.propertiesFor(run));
+            try {
+                await scheduled.machine.startJob(this.legacyPropertiesFor(run), undefined, run.runAt);
+            } catch (error) {
+                console.error(`[scheduler] could not start the ${run.runAt.toISOString()} run of "${run.workflowId}": ${error instanceof Error ? error.message : error}`);
+            }
         }
     }
 
@@ -120,8 +125,9 @@ class JobRunScheduler {
         return new Date(runAt.getTime() + Math.round(Math.random() * (highest - lowest)) + lowest);
     }
 
-    private propertiesFor(run : ScheduledRun) : Map<string, any> {
-        return new Map<string, any>([["scheduledFor", run.runAt.toISOString()]]);
+    // Legacy back-compat: see legacyScheduledFor.ts. The run is job.scheduledFor.
+    private legacyPropertiesFor(run : ScheduledRun) : Map<string, any> {
+        return new Map<string, any>([[LEGACY_SCHEDULED_FOR_PROPERTY, run.runAt.toISOString()]]);
     }
 
     private key(appId : string, workflowId : string) : string {

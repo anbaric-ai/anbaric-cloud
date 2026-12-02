@@ -34,7 +34,7 @@ class CloudJobPersistence extends JobPersistence implements AppAware {
         };
         return new Job(whole.id, new JobProperties(whole.properties.snapshot(), loader, false), whole.state,
             whole.workflowId, whole.appId, whole.startedBy, whole.startedAt, whole.lastUpdated, whole.killed,
-            whole.status, whole.awaitMetadata, whole.waitingFor, whole.heartbeatAt);
+            whole.status, whole.awaitMetadata, whole.waitingFor, whole.heartbeatAt, whole.scheduledFor);
     }
 
     private jobPath(id : string, keys? : Array<string>) : string {

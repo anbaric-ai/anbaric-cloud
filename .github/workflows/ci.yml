@@ -30,7 +30,7 @@ jobs:
         run: |
           for pkg in tsapi anbaric-state-machine anbaric-data-store anbaric-impl-cloud \
                      anbaric anbaric-cloud-hosting anbaric-hosting anbaric-plugins \
-                     anbaric-services-client anbaric-cli; do
+                     anbaric-services-client anbaric-extended-services anbaric-cli; do
             echo "::group::tsc $pkg"
             npx tsc --noEmit -p "$pkg"
             echo "::endgroup::"

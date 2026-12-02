@@ -14,6 +14,8 @@ import {BaseBuildLayer, Deployment, Probe} from "./BaseBuildLayer";
 import {AppSize} from "./BuildLayer";
 import {DocGenerator} from "../docs/DocGenerator";
 import {dockerfileFor} from "./DockerBuildLayer";
+import {ExtendedServicesAppKeys} from "./ExtendedServicesAppKeys";
+import {hasPythonModels} from "./hasPythonModels";
 
 type FargateBuildLayerOptions = {
     awsRegion : string,
@@ -32,6 +34,9 @@ type FargateBuildLayerOptions = {
     platformUrl : string,
     servicesUrl? : string,
     servicesApiKey? : string,
+    /* Anbaric Extended Services, where the deployment serving this tenant's
+       geography exists; absent, apps are given nothing for them. */
+    extendedServices? : ExtendedServicesAppKeys,
     sqlDatabaseUrlSecretArn? : string,
     sqlSchema? : string,
     docGenerator? : DocGenerator,
@@ -61,14 +66,22 @@ const BUILD_TIMEOUT_MS = 900_000;
 const FARGATE_LIVENESS_TIMEOUT_MS = 420_000;
 const ROLL_POLL_INTERVAL_MS = 5_000;
 
-/* What each size is on Fargate, in the units ECS wants. The memory is what
-   the console describes as "2× the RAM"; the CPU is not advertised, only felt. */
-const TASK_SIZES : Record<AppSize, { cpu : string, memory : string }> = {
+type TaskSize = { cpu : string, memory : string, ephemeralStorage? : { sizeInGiB : number } };
+
+/* What each size is on Fargate, in the units ECS wants. The large memory is
+   what the console describes as "2× the RAM"; the CPU is not advertised, only
+   felt. The ML sizes also get the disk that Python's libraries and a model's
+   weights take, beyond Fargate's standard 20 GiB. */
+const TASK_SIZES : Record<AppSize, TaskSize> = {
     small: { cpu: "256", memory: "1024" },
     large: { cpu: "512", memory: "2048" },
+    ml: { cpu: "1024", memory: "4096", ephemeralStorage: { sizeInGiB: 30 } },
+    ml_xl: { cpu: "4096", memory: "16384", ephemeralStorage: { sizeInGiB: 60 } },
 };
 
-const sizeOfTask = (memory? : string) : AppSize => memory === TASK_SIZES.large.memory ? "large" : "small";
+// Every size has its own memory, so a running task's memory says which it is.
+const sizeOfTask = (memory? : string) : AppSize =>
+    (Object.keys(TASK_SIZES) as Array<AppSize>).find(size => TASK_SIZES[size].memory === memory) ?? "small";
 
 /* What makes a roll zero-downtime: ECS only retires the old task once the
    new one is healthy, and without a health check "healthy" means "started",
@@ -136,7 +149,13 @@ class FargateBuildLayer extends BaseBuildLayer {
     protected async start(deployment : Deployment, appDir : string, entryPoint : string) : Promise<void> {
         const imageUri = `${this.options.appsRepositoryUrl}:${deployment.appName}`;
 
-        await writeFile(join(appDir, "Dockerfile"), dockerfileFor(this.options.baseImage, entryPoint));
+        const withPython = await hasPythonModels(appDir);
+        if (withPython && (deployment.size === "small" || deployment.size === "large")) {
+            this.log(deployment, `warning: this app runs ML models but is on the ${deployment.size} instance, which is too small to load one; `
+                + "move it to ML Optimized with `anbaric app set --size ml`");
+        }
+
+        await writeFile(join(appDir, "Dockerfile"), dockerfileFor(this.options.baseImage, entryPoint, withPython));
         await this.uploadBundle(deployment, appDir);
         await this.bakeImage(deployment, imageUri);
 
@@ -254,6 +273,7 @@ class FargateBuildLayer extends BaseBuildLayer {
     }
 
     private async registerTaskDefinition(deployment : Deployment, imageUri : string) : Promise<string> {
+        const extendedServices = this.options.extendedServices;
         const registered = await this.aws.ecs.send(new RegisterTaskDefinitionCommand({
             family: this.serviceNameFor(deployment.appName),
             requiresCompatibilities: ["FARGATE"],
@@ -294,6 +314,11 @@ class FargateBuildLayer extends BaseBuildLayer {
                     { name: "ANBARIC_CONSUMER_URL", value: `http://${deployment.appHost}:${deployment.consumerPort}` },
                     ...(this.options.servicesUrl ? [{ name: "ANBARIC_SERVICES_URL", value: this.options.servicesUrl }] : []),
                     ...(this.options.servicesApiKey ? [{ name: "ANBARIC_SERVICES_API_KEY", value: this.options.servicesApiKey }] : []),
+                    ...(extendedServices ? [
+                        { name: "ANBARIC_EXTENDED_SERVICES_URL", value: extendedServices.url },
+                        { name: "ANBARIC_TENANT", value: extendedServices.tenant },
+                        { name: "ANBARIC_EXTENDED_SERVICES_KEY", value: extendedServices.keyFor(deployment.appName) },
+                    ] : []),
                     ...(this.options.sqlDatabaseUrlSecretArn ? [
                         { name: "ANBARIC_SQL_STORE_TYPE", value: "cloud" },
                         { name: "ANBARIC_SQL_SCHEMA", value: this.options.sqlSchema ?? "anbaric_app_data" },

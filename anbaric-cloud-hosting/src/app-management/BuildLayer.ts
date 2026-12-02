@@ -9,11 +9,13 @@ type Draining = {
 };
 
 /* How big an app's instance is. Small is what every app starts as; large is
-   faster compute and twice the memory, and costs more. The sizes are
-   named rather than numbered so the platform can change what they mean. */
-type AppSize = "small" | "large";
+   faster compute and twice the memory, and costs more. ml and ml_xl are for
+   apps that run machine learning models: room for Python, its libraries and
+   the weights, and the compute to infer with them. The sizes are named rather
+   than numbered so the platform can change what they mean. */
+type AppSize = "small" | "large" | "ml" | "ml_xl";
 
-const APP_SIZES : Array<AppSize> = ["small", "large"];
+const APP_SIZES : Array<AppSize> = ["small", "large", "ml", "ml_xl"];
 
 const isAppSize = (value : unknown) : value is AppSize =>
     typeof value === "string" && APP_SIZES.includes(value as AppSize);

@@ -14,6 +14,7 @@ type JobRow = {
     waiting_for? : string,
     await_metadata? : SerializedWaitForInput,
     heartbeat_at? : Date,
+    scheduled_for? : Date,
 };
 
 /* The await a job is parked on is normalised into the awaits table: jobs
@@ -21,7 +22,7 @@ type JobRow = {
    job's awaitMetadata is rejoined on read. */
 const JOB_SELECT =
     `SELECT j.id, j.state, j.workflow_id, j.app_id, j.started_at, j.started_by, j.last_updated,
-            j.killed, j.status, j.waiting_for, j.heartbeat_at, a.metadata AS await_metadata
+            j.killed, j.status, j.waiting_for, j.heartbeat_at, j.scheduled_for, a.metadata AS await_metadata
      FROM jobs j LEFT JOIN awaits a ON a.id = j.waiting_for`;
 
 /* Properties live one row each in job_properties, so a read fetches only the
@@ -50,8 +51,8 @@ class PostgresJobPersistence extends JobPersistence {
             }
 
             await client.query(
-                `INSERT INTO jobs (id, state, workflow_id, app_id, started_at, started_by, last_updated, killed, status, waiting_for)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                `INSERT INTO jobs (id, state, workflow_id, app_id, started_at, started_by, last_updated, killed, status, waiting_for, scheduled_for)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                  -- killed is deliberately not updated here. Only kill() sets it,
                  -- and a save carries whatever the job looked like when it was
                  -- read: a pass that began before a kill would otherwise write
@@ -60,7 +61,7 @@ class PostgresJobPersistence extends JobPersistence {
                      workflow_id = EXCLUDED.workflow_id, app_id = EXCLUDED.app_id, last_updated = EXCLUDED.last_updated,
                      status = EXCLUDED.status, waiting_for = EXCLUDED.waiting_for`,
                 [job.id, job.state, job.workflowId, job.appId || null,
-                    job.startedAt, job.startedBy, job.lastUpdated, job.killed, job.status, job.waitingFor ?? null],
+                    job.startedAt, job.startedBy, job.lastUpdated, job.killed, job.status, job.waitingFor ?? null, job.scheduledFor ?? null],
             );
 
             await this.upsertProperties(client, job.id, properties);
@@ -216,9 +217,10 @@ class PostgresJobPersistence extends JobPersistence {
             waitingFor: row.waiting_for ?? undefined,
             awaitMetadata: row.await_metadata ?? undefined,
             heartbeatAt: row.heartbeat_at?.toISOString(),
+            scheduledFor: row.scheduled_for?.toISOString(),
         });
         return new Job(shape.id, properties, shape.state, shape.workflowId, shape.appId, shape.startedBy, shape.startedAt,
-            shape.lastUpdated, shape.killed, shape.status, shape.awaitMetadata, shape.waitingFor, shape.heartbeatAt);
+            shape.lastUpdated, shape.killed, shape.status, shape.awaitMetadata, shape.waitingFor, shape.heartbeatAt, shape.scheduledFor);
     }
 
 }

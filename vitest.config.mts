@@ -15,6 +15,7 @@ export default defineConfig({
             { find: /^anbaric-state-machine$/, replacement: sourceOf("anbaric-state-machine") },
             { find: /^anbaric-data-store$/, replacement: sourceOf("anbaric-data-store") },
             { find: /^anbaric-impl-cloud$/, replacement: sourceOf("anbaric-impl-cloud") },
+            { find: /^anbaric-extended-services$/, replacement: sourceOf("anbaric-extended-services") },
             { find: /^anbaric$/, replacement: sourceOf("anbaric") },
         ],
     },

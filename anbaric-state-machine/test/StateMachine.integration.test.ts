@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
-import {Action, Await, Consumer, Dequeue, Job, PropertyDefinition, State, Terminal, Transition, WaitForInput} from "anbaric-tsapi";
+import {Action, Await, Consumer, Dequeue, Job, PropertyDefinition, State, SystemActor, Terminal, Transition, WaitForInput} from "anbaric-tsapi";
 import {StateMachine} from "../src/StateMachine.js";
 import {Code} from "../src/actors/Code.js";
 import {Human} from "../src/actors/Human.js";
@@ -72,6 +72,21 @@ describe("StateMachine with in-memory collaborators", () => {
 
 
         await progress(job.id);
+    });
+
+    it("keeps the scheduled run a job was started for, through every save", async () => {
+        const runAt = new Date("2026-12-02T02:00:00Z");
+        const job = await machine.startJob(new Map(), undefined, runAt);
+
+        await progress(job.id);
+
+        expect((await persistence.retrieve(job.id, SystemActor.actor)).scheduledFor).toEqual(runAt);
+    });
+
+    it("accepts the legacy scheduledFor property without it being declared", async () => {
+        const job = await machine.startJob(new Map([["scheduledFor", "2026-12-02T02:00:00.000Z"]]));
+
+        expect(await (await persistence.retrieve(job.id, SystemActor.actor)).properties.get("scheduledFor")).toBe("2026-12-02T02:00:00.000Z");
     });
 
     it("applies an action's declared properties and warns on an undeclared one rather than dropping the lot", async () => {

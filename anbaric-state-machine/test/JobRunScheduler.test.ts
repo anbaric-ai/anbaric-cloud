@@ -52,7 +52,23 @@ describe("JobRunScheduler", () => {
         await scheduler.tick(at("2026-03-01T08:00:00"));
         await scheduler.tick(at("2026-03-01T09:00:00"));
 
+        expect(target.startJob.mock.calls[0][2]).toEqual(at("2026-03-01T09:00:00"));
         expect(target.startJob.mock.calls[0][0].get("scheduledFor")).toBe(at("2026-03-01T09:00:00").toISOString());
+        await scheduler.cleanUp();
+    });
+
+    it("says so when a machine refuses to start a run, and carries on", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const refusing = machine("nightly");
+        refusing.startJob.mockRejectedValue(new Error("Invalid properties"));
+        const scheduler = new JobRunScheduler(new InMemoryJobRunSchedulePersistence());
+        scheduler.schedule(refusing, dailyAtNine(), 1000 * 60 * 60 * 24, exact);
+
+        await scheduler.tick(at("2026-03-01T08:00:00"));
+        await scheduler.tick(at("2026-03-01T09:00:00"));
+
+        expect(error).toHaveBeenCalledWith(expect.stringContaining('could not start the 2026-03-01T09:00:00.000Z run of "nightly": Invalid properties'));
+        error.mockRestore();
         await scheduler.cleanUp();
     });
 

@@ -32,12 +32,15 @@ class Job {
     // When a long-running step last said it was still going; unset when no
     // such step is running.
     heartbeatAt? : Date;
+    // The scheduled run that started this job, for a job the job run
+    // scheduler started; unset for any other.
+    readonly scheduledFor? : Date;
 
     constructor(id : string, properties : Map<string, any> | JobProperties = new Map(), state: string, workflowId? : string,
                 appId? : string, startedBy : string = "system", startedAt : Date = new Date(),
                 lastUpdated : Date = startedAt, killed : boolean = false,
                 status : string = Job.Status.ACTIVE, awaitMetadata? : WaitForInput,
-                waitingFor? : string, heartbeatAt? : Date) {
+                waitingFor? : string, heartbeatAt? : Date, scheduledFor? : Date) {
 
         this.id = id;
         this.properties = properties instanceof JobProperties ? properties : new JobProperties(properties);
@@ -52,6 +55,7 @@ class Job {
         this.awaitMetadata = awaitMetadata;
         this.waitingFor = waitingFor;
         this.heartbeatAt = heartbeatAt;
+        this.scheduledFor = scheduledFor;
     }
 
 }

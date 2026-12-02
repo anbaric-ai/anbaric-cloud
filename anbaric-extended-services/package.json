@@ -1,0 +1,32 @@
+{
+  "name": "anbaric-extended-services",
+  "version": "1.86.0",
+  "description": "Anbaric Extended Services for apps hosted in Anbaric Cloud: smart web page retrieval, LLM completions at a difficulty, and machine learning",
+  "license": "MIT",
+  "author": "chris@anbaric.ai",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc -b tsconfig.build.json",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "anbaric-tsapi": "^1.86.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "typescript": "^7.0.2"
+  },
+  "files": [
+    "dist"
+  ]
+}

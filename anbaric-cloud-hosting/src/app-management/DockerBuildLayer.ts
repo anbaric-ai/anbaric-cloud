@@ -4,6 +4,7 @@ import {join} from "node:path";
 import {BaseBuildLayer, Deployment, Probe} from "./BaseBuildLayer";
 import {DocGenerator} from "../docs/DocGenerator";
 import {childLines} from "./childLines";
+import {hasPythonModels} from "./hasPythonModels";
 
 type LogStreamer = (container : string, signal : AbortSignal) => AsyncIterable<string>;
 
@@ -32,6 +33,15 @@ const spawnRunner : CommandRunner = (command, args, onOutput) =>
         child.on("error", reject);
     });
 
+/* An app with ML models of its own gets Python and each model's
+   requirements.txt, in one virtual environment, which is the Python the
+   anbaric-extended-services package runs predict.py with. */
+const PYTHON_STEPS = `RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv && rm -rf /var/lib/apt/lists/*
+RUN python3 -m venv /opt/anbaric-ml && for requirements in ml/*/requirements.txt; do \\
+      if [ -f "$requirements" ]; then /opt/anbaric-ml/bin/pip install --no-cache-dir -r "$requirements" || exit 1; fi; done
+ENV ANBARIC_PYTHON=/opt/anbaric-ml/bin/python
+`;
+
 /* Third-party dependencies are installed into the app image at build time.
    The anbaric-* packages are already present as symlinks to the base image
    (linked by BaseBuildLayer), and `npm install` leaves satisfied dependencies
@@ -39,11 +49,11 @@ const spawnRunner : CommandRunner = (command, args, onOutput) =>
    anbaric packages keep coming from the base image, not the registry. It must
    be `install`, not `ci`: `ci` empties node_modules first and would delete
    those symlinks. */
-const dockerfileFor = (baseImage : string, entryPoint : string) : string => `FROM ${baseImage}
+const dockerfileFor = (baseImage : string, entryPoint : string, withPython : boolean = false) : string => `FROM ${baseImage}
 COPY . /anbaric-app
 WORKDIR /anbaric-app
 RUN npm install --omit=dev --no-audit --no-fund
-CMD ["/anbaric/node_modules/.bin/tsx", "/anbaric/node_modules/anbaric-cloud-hosting/src/app-admin/launch.ts", "${entryPoint}"]
+${withPython ? PYTHON_STEPS : ""}CMD ["/anbaric/node_modules/.bin/tsx", "/anbaric/node_modules/anbaric-cloud-hosting/src/app-admin/launch.ts", "${entryPoint}"]
 `;
 
 class DockerBuildLayer extends BaseBuildLayer {
@@ -82,7 +92,7 @@ class DockerBuildLayer extends BaseBuildLayer {
         const image = this.appHostFor(deployment.appName);
         const container = this.appHostFor(deployment.appName);
 
-        await writeFile(join(appDir, "Dockerfile"), dockerfileFor(this.options.baseImage, entryPoint));
+        await writeFile(join(appDir, "Dockerfile"), dockerfileFor(this.options.baseImage, entryPoint, await hasPythonModels(appDir)));
         this.log(deployment, `baking image ${image}`);
         await this.docker(deployment, ["build", "-t", image, appDir]);
 

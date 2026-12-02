@@ -58,7 +58,9 @@ abstract class JobPersistence {
             job.killed,
             job.status,
             job.awaitMetadata,
-            job.waitingFor
+            job.waitingFor,
+            job.heartbeatAt,
+            job.scheduledFor,
         )
 
         const changed = job.properties.changed();

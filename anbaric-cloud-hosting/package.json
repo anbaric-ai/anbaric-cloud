@@ -19,6 +19,7 @@
     "@aws-sdk/client-secrets-manager": "^3.700.0",
     "@aws-sdk/client-servicediscovery": "^3.1110.0",
     "anbaric-data-store": "^1.86.0",
+    "anbaric-extended-services": "^1.86.0",
     "anbaric-plugins": "^1.86.0",
     "anbaric-tsapi": "^1.86.0",
     "anbaric-web": "^1.86.0",

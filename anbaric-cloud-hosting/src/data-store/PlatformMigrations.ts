@@ -338,6 +338,11 @@ const PLATFORM_MIGRATIONS : Array<Migration> = [
         "ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS public BOOLEAN NOT NULL DEFAULT false",
     ),
 
+    // The scheduled run that started a job, kept with the job rather than among its properties.
+    statements("013-job-scheduled-for",
+        "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS scheduled_for TIMESTAMPTZ",
+    ),
+
 ];
 
 export { PLATFORM_MIGRATIONS };

@@ -14,7 +14,7 @@ import { Tooltip } from '@anbaric/design-system/components/Tooltip'
 
 import { appUrl, type CurrentUser } from './appUrl'
 
-type AppSize = 'small' | 'large'
+type AppSize = 'small' | 'large' | 'ml' | 'ml_xl'
 
 type ManagedApp = {
   appName: string
@@ -31,7 +31,7 @@ type ManagedApp = {
 // What each size, and each extra, costs a month, as the control plane quotes
 // it in the tenant's currency. Absent on a platform with no control plane,
 // and empty for an invoiced tenant, which is offered them all at no stated price.
-type Pricing = { small?: string; large?: string; zeroDowntime?: string; public?: string }
+type Pricing = { small?: string; large?: string; ml?: string; ml_xl?: string; zeroDowntime?: string; public?: string }
 
 const muted: CSSProperties = { color: 'var(--color-foreground-tint-2)' }
 
@@ -91,7 +91,25 @@ const infoIcon: CSSProperties = {
   ...muted,
 }
 
-const LARGE_EXPLAINED = 'A large instance gets faster compute and 2× the RAM.'
+/* Every size an app can run at, smallest first, and what each is for. */
+const SIZES: Array<{ size: AppSize; name: string; explained: string }> = [
+  { size: 'small', name: 'Small', explained: 'A small instance has standard compute and memory, enough for most apps.' },
+  { size: 'large', name: 'Large', explained: 'A large instance gets faster compute and 2× the RAM.' },
+  {
+    size: 'ml',
+    name: 'ML Optimized',
+    explained: 'An ML Optimized instance has the compute, memory and disk to run machine learning models: Python, its libraries and the weights.',
+  },
+  {
+    size: 'ml_xl',
+    name: 'ML Optimized XL',
+    explained: 'An ML Optimized XL instance is for larger models, inference in big batches, or several models in one app.',
+  },
+]
+
+const sizeNamed = (size?: AppSize) => SIZES.find((each) => each.size === (size ?? 'small')) ?? SIZES[0]
+
+const SIZES_EXPLAINED = SIZES.map((each) => each.explained).join(' ')
 const ZERO_DOWNTIME_EXPLAINED =
   'A deploy brings the new version up beside the old one and only then lets the old one go, so the app never stops answering. Without it, the old version is stopped before the new one starts.'
 
@@ -136,13 +154,23 @@ function ManageAppsPage() {
     // Only a platform with a control plane has prices, or sizes worth offering.
     void fetch('/api/v2/billing/summary')
       .then((response) => (response.ok ? response.json() : undefined))
-      .then((summary?: { billing?: string; perApp?: { display: string }; perLargeApp?: { display: string }; perZeroDowntime?: { display: string }; perPublicApp?: { display: string } }) => {
+      .then((summary?: {
+        billing?: string
+        perApp?: { display: string }
+        perLargeApp?: { display: string }
+        perMlApp?: { display: string }
+        perMlXlApp?: { display: string }
+        perZeroDowntime?: { display: string }
+        perPublicApp?: { display: string }
+      }) => {
         if (summary?.billing === 'invoiced') {
           setPricing({})
         } else if (summary?.perApp && summary.perLargeApp) {
           setPricing({
             small: summary.perApp.display,
             large: summary.perLargeApp.display,
+            ml: summary.perMlApp?.display,
+            ml_xl: summary.perMlXlApp?.display,
             zeroDowntime: summary.perZeroDowntime?.display,
             public: summary.perPublicApp?.display,
           })
@@ -304,13 +332,10 @@ function ManageAppsPage() {
                 name={`size-${app.appName}`}
                 value={app.size ?? 'small'}
                 onChange={(value) => { if (value !== (app.size ?? 'small')) setResizing({ app, to: value as AppSize }) }}
-                options={[
-                  { label: perMonth('Small', pricing.small), value: 'small', disabled: busy !== undefined },
-                  { label: perMonth('Large', pricing.large), value: 'large', disabled: busy !== undefined },
-                ]}
+                options={SIZES.map(({ size, name }) => ({ label: perMonth(name, pricing[size]), value: size, disabled: busy !== undefined }))}
               />
-              <Tooltip label={LARGE_EXPLAINED}>
-                <span style={infoIcon} tabIndex={0} aria-label={LARGE_EXPLAINED}>i</span>
+              <Tooltip label={SIZES_EXPLAINED}>
+                <span style={infoIcon} tabIndex={0} aria-label={SIZES_EXPLAINED}>i</span>
               </Tooltip>
             </div>
           ) : null}
@@ -387,24 +412,21 @@ function ManageAppsPage() {
       <Modal
         open={resizing !== undefined}
         onClose={() => setResizing(undefined)}
-        title={resizing?.to === 'large' ? `Make ${resizing?.app.appName ?? ''} large?` : `Make ${resizing?.app.appName ?? ''} small?`}
+        title={`Move ${resizing?.app.appName ?? ''} to ${sizeNamed(resizing?.to).name}?`}
         footer={
           <div style={{ display: 'flex', gap: 'var(--space-sm)', justifyContent: 'flex-end' }}>
             <Button variant="secondary" onClick={() => setResizing(undefined)}>Leave it</Button>
             <Button variant="primary" onClick={() => void resize()}>
-              {resizing?.to === 'large' ? perMonth('Switch to large', pricing?.large) : perMonth('Switch to small', pricing?.small)}
+              {perMonth(`Switch to ${sizeNamed(resizing?.to).name}`, resizing && pricing?.[resizing.to])}
             </Button>
           </div>
         }
       >
         <p style={{ marginTop: 0 }}>
-          {resizing?.to === 'large'
-            ? pricing?.large
-              ? `${LARGE_EXPLAINED} It costs ${pricing.large} a month instead of ${pricing.small}, charged by the day from today, and is never covered by the free allowance.`
-              : LARGE_EXPLAINED
-            : pricing?.small
-              ? `A small instance costs ${pricing.small} a month instead of ${pricing.large}, charged by the day from today.`
-              : 'A small instance has standard compute and half the RAM of a large one.'}
+          {sizeNamed(resizing?.to).explained}
+          {resizing && pricing?.[resizing.to] && pricing[resizing.app.size ?? 'small']
+            ? ` It costs ${pricing[resizing.to]} a month instead of ${pricing[resizing.app.size ?? 'small']}, charged by the day from today${resizing.to === 'small' ? '.' : ', and is never covered by the free allowance.'}`
+            : ''}
         </p>
         <p style={{ margin: 'var(--space-md) 0 0', fontSize: 'var(--text-sm)', ...muted }}>
           The app is restarted on the new instance. Anything it has in hand is finished first.

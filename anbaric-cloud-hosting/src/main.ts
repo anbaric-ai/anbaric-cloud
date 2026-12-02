@@ -22,6 +22,7 @@ import {AuditSweep, DEFAULT_RETENTION_DAYS} from "./auditing/AuditSweep";
 import {PostgresJsonStore} from "./data-store/PostgresJsonStore";
 import {PostgresQueue} from "./queuing/PostgresQueue";
 import {DockerBuildLayer} from "./app-management/DockerBuildLayer";
+import {ExtendedServicesAppKeys} from "./app-management/ExtendedServicesAppKeys";
 import {FargateBuildLayer} from "./app-management/FargateBuildLayer";
 import {DocGenerator} from "./docs/DocGenerator";
 import {GatewayDocModel} from "./docs/GatewayDocModel";
@@ -94,6 +95,10 @@ const buildLayer = process.env.ANBARIC_BUILD_LAYER === "docker"
         platformUrl: process.env.ANBARIC_PLATFORM_INTERNAL_URL!,
         servicesUrl: process.env.ANBARIC_SERVICES_URL,
         servicesApiKey: process.env.ANBARIC_SERVICES_API_KEY,
+        extendedServices: process.env.ANBARIC_EXTENDED_SERVICES_URL && process.env.ANBARIC_EXTENDED_SERVICES_TENANT_KEY
+            ? new ExtendedServicesAppKeys(process.env.ANBARIC_EXTENDED_SERVICES_URL, process.env.ANBARIC_TENANT ?? "",
+                process.env.ANBARIC_EXTENDED_SERVICES_TENANT_KEY)
+            : undefined,
         sqlDatabaseUrlSecretArn: process.env.ANBARIC_AWS_APP_SQL_URL_SECRET,
         sqlSchema: process.env.ANBARIC_SQL_SCHEMA,
         docGenerator,
@@ -196,6 +201,8 @@ if (buildLayer && process.env.ANBARIC_TENANT && process.env.ANBARIC_CLI_KEY_LOOK
             return {
                 apps: live.length,
                 large: live.filter(app => app.size === "large").length,
+                ml: live.filter(app => app.size === "ml").length,
+                mlXl: live.filter(app => app.size === "ml_xl").length,
                 zeroDowntime: live.filter(app => zeroDowntime.has(app.appName)).length,
                 public: live.filter(app => open.has(app.appName)).length,
             };

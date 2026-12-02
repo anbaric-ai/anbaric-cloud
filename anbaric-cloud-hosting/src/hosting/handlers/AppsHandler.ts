@@ -86,7 +86,7 @@ class AppsHandler implements RequestHandler {
         if (request.method !== "PUT") return request.notFound();
 
         const body = await request.body() as { size? : string } | undefined;
-        if (! isAppSize(body?.size)) return request.reply(400, { error: 'Expected a body of { size : "small" | "large" }' });
+        if (! isAppSize(body?.size)) return request.reply(400, { error: 'Expected a body of { size : "small" | "large" | "ml" | "ml_xl" }' });
 
         const summary = await this.buildLayer.resize(appName, body.size);
         if (! summary) return request.reply(404, { error: `No app named "${appName}"` });

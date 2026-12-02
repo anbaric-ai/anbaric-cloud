@@ -15,6 +15,7 @@ type SerializedJob = {
     waitingFor? : string,
     awaitMetadata? : SerializedWaitForInput,
     heartbeatAt? : string,
+    scheduledFor? : string,
 };
 
 // Carries the properties the job holds right now - all of them for a job read
@@ -33,6 +34,7 @@ const serializeJob = (job : Job) : SerializedJob => ({
     waitingFor: job.waitingFor,
     awaitMetadata: job.awaitMetadata ? serializeWaitForInput(job.awaitMetadata) : undefined,
     heartbeatAt: job.heartbeatAt?.toISOString(),
+    scheduledFor: job.scheduledFor?.toISOString(),
 });
 
 const deserializeJob = (serialized : SerializedJob) : Job => {
@@ -42,7 +44,8 @@ const deserializeJob = (serialized : SerializedJob) : Job => {
         serialized.lastUpdated ? new Date(serialized.lastUpdated) : startedAt, serialized.killed ?? false,
         serialized.status ?? Job.Status.ACTIVE,
         serialized.awaitMetadata ? deserializeWaitForInput(serialized.awaitMetadata) : undefined,
-        serialized.waitingFor, serialized.heartbeatAt ? new Date(serialized.heartbeatAt) : undefined);
+        serialized.waitingFor, serialized.heartbeatAt ? new Date(serialized.heartbeatAt) : undefined,
+        serialized.scheduledFor ? new Date(serialized.scheduledFor) : undefined);
 };
 
 export { serializeJob, deserializeJob };

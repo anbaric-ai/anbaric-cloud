@@ -55,7 +55,7 @@ readonly dataSchema : Map<string, PropertyDefinition>
 
 ```ts
 // Create a job in the start state and queue it for processing.
-async startJob(properties? : Map<string, any>, actor? : Actor) : Promise<Job>
+async startJob(properties? : Map<string, any>, actor? : Actor, scheduledFor? : Date) : Promise<Job>
 
 // Apply an explicit property change to a job (this is also how you resume an
 // Await). Validated against the schema and audited against the actor.
@@ -285,6 +285,7 @@ status : string                  // "active", "Awaiting input", "Failed" or "Sta
 waitingFor? : string
 awaitMetadata? : WaitForInput     // present while parked on an Await
 heartbeatAt? : Date               // when a long-running step last said it was going
+readonly scheduledFor? : Date     // the scheduled run that started the job; unset for any other job
 
 namespace Job {
     const Status = {
@@ -448,8 +449,8 @@ cleanUp() : Promise<void>
 `lookaheadMs` is how far ahead runs are planned; `randomRunOffsetMs` spreads
 machines that would otherwise all start on the same second, and is applied when
 the run is planned so the stored time is the time it runs. Pass `[0, 0]` to
-start exactly on the minute. Each scheduled job carries its run in the
-`scheduledFor` property.
+start exactly on the minute. Each scheduled job carries the run it was started
+for as `job.scheduledFor`, a `Date`.
 
 Storage comes from `JobRunSchedulePersistenceFactory` — in memory locally, the
 platform database when deployed, where claiming a due run is atomic so several

@@ -27,6 +27,7 @@ bundles it to a single `dist/main.js`.
 - `anbaric-state-machine` — the public state machine library, with in-memory implementations.
 - `anbaric-data-store` — JSON document store (schema-validated) and secret store, with in-memory implementations.
 - `anbaric-impl-cloud` — public client library for the hosted API; implements the tsapi interfaces over HTTP.
+- `anbaric-extended-services` — public client for Anbaric Extended Services (web page retrieval, LLM completions, ML), which only answer apps hosted in Anbaric Cloud; compiles to `dist/` and is built by the root `npm run build` alongside the `anbaric` graph.
 - `anbaric-cloud-hosting` — the hosted platform: Postgres/AWS-backed implementations exposed via a `node:http` JSON API, plus the build layer, dispatcher, and app proxy.
 - `anbaric-cli` — standalone `anbaric` CLI (login/configure/deploy/update/apps/state-machines plus the `job` group: list/watch/set-state/update); dependency-free, hand-rolled terminal UI.
 - `anbaric-design-system` — the Anbaric design system (not a workspace): design tokens, brand assets, and the React component library, with a living style guide (`npm run build` there produces a self-contained `dist/index.html`).
@@ -75,7 +76,7 @@ bundles it to a single `dist/main.js`.
 
 Run `npx vitest run` at the root and `npx tsc --noEmit -p <package>` for every package touched; both must be clean.
 If you touched a published library (`tsapi`, `anbaric-state-machine`, `anbaric-data-store`,
-`anbaric-impl-cloud`, `anbaric`), also run `npm run build` — the emit is stricter than the typecheck,
+`anbaric-impl-cloud`, `anbaric`, `anbaric-extended-services`), also run `npm run build` — the emit is stricter than the typecheck,
 and a missing `.js` on a relative import only fails there.
 
 ## Releasing

@@ -259,3 +259,9 @@ variable "deploy_additional_services" {
   type        = bool
   default     = false
 }
+
+variable "extended_services_url" {
+  description = "Where the Anbaric Extended Services deployment for this tenant's geography answers; empty gives its apps nothing for them"
+  type        = string
+  default     = ""
+}

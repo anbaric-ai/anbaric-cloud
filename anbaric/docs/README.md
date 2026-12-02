@@ -36,6 +36,15 @@ What the framework gives you, one capability at a time.
 - [The admin console and widgets](features/admin-console-and-widgets.md) — dashboards and plugins
 - [Deploying](features/deploying.md) — from laptop to Anbaric Cloud
 
+## Anbaric Extended Services
+
+Only available to apps hosted in Anbaric Cloud.
+
+- [Anbaric Extended Services](extended-services/README.md): what they are and how your app uses them
+  - [Smart web page retrieval](extended-services/web-pages.md): read a page or download a file from almost any site
+  - [LLM completions](extended-services/completions.md): schema-conforming JSON from a model, at a difficulty
+  - [Machine learning](extended-services/machine-learning.md): prepare data, train Python models on GPUs, infer in your app
+
 ## Patterns
 
 How to put the features together to build something real.
@@ -49,6 +58,7 @@ How to put the features together to build something real.
 - [UX practices](patterns/ux-practices.md) — feedback and polling for an asynchronous UI
 - [Staying within memory](patterns/memory.md) — the 1 GB footprint, and not turning the process into a cache
 - [Testing your app](patterns/testing.md) — driving a machine in memory
+- [Machine learning patterns](patterns/ml/README.md) — which model for which score, with complete examples (Anbaric Cloud only)
 
 ## API reference
 

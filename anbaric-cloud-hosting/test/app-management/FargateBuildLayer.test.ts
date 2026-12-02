@@ -3,6 +3,7 @@ import {spawn} from "node:child_process";
 import {mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {ExtendedServicesAppKeys} from "../../src/app-management/ExtendedServicesAppKeys";
 import {AwsClients, FargateBuildLayer} from "../../src/app-management/FargateBuildLayer";
 
 const APP_PORT = 4000;
@@ -174,6 +175,27 @@ describe("FargateBuildLayer", () => {
         expect(container.environment).toContainEqual({ name: "ANBARIC_CONSUMER_URL", value: `http://crm.anbaric-test.local:${CONSUMER_PORT_BASE}` });
     });
 
+    it("gives an app its tenant, the Extended Services address and its own key", async () => {
+        const extendedServices = new ExtendedServicesAppKeys("http://extended-services.anbaric-prod-eu.internal:8790", "acme", "k1.tenant-key");
+        buildLayer = new FargateBuildLayer(join(workDir, "apps"), { ...FARGATE_OPTIONS, extendedServices },
+            CONSUMER_PORT_BASE, clients(), async () => true, 1);
+
+        await deployFixture();
+
+        const container = sent.ecs.find(command => command.constructor.name === "RegisterTaskDefinitionCommand").input.containerDefinitions[0];
+        expect(container.environment).toContainEqual({ name: "ANBARIC_EXTENDED_SERVICES_URL", value: "http://extended-services.anbaric-prod-eu.internal:8790" });
+        expect(container.environment).toContainEqual({ name: "ANBARIC_TENANT", value: "acme" });
+        expect(container.environment).toContainEqual({ name: "ANBARIC_EXTENDED_SERVICES_KEY", value: extendedServices.keyFor("crm") });
+    });
+
+    it("gives an app nothing for Extended Services where there are none", async () => {
+        await deployFixture();
+
+        const container = sent.ecs.find(command => command.constructor.name === "RegisterTaskDefinitionCommand").input.containerDefinitions[0];
+        expect(container.environment.map((variable : any) => variable.name)).not.toContain("ANBARIC_EXTENDED_SERVICES_URL");
+        expect(container.environment.map((variable : any) => variable.name)).not.toContain("ANBARIC_EXTENDED_SERVICES_KEY");
+    });
+
     it("starts every app small", async () => {
         const status = await deployFixture();
 
@@ -195,6 +217,19 @@ describe("FargateBuildLayer", () => {
         expect(registrations.at(-1).input.containerDefinitions[0].image).toBe("123.dkr.ecr.eu-west-3.amazonaws.com/anbaric-test-apps:crm");
         expect(sent.ecs.some(command => command.constructor.name === "UpdateServiceCommand")).toBe(true);
         expect(sent.codeBuild).toHaveLength(2);
+    });
+
+    it("gives the ML sizes their compute, memory and the disk Python and weights need", async () => {
+        await deployFixture();
+        existingEcsService = true;
+
+        expect((await buildLayer.resize("crm", "ml"))?.size).toBe("ml");
+        expect(sent.ecs.filter(command => command.constructor.name === "RegisterTaskDefinitionCommand").at(-1).input)
+            .toMatchObject({ cpu: "1024", memory: "4096", ephemeralStorage: { sizeInGiB: 30 } });
+
+        expect((await buildLayer.resize("crm", "ml_xl"))?.size).toBe("ml_xl");
+        expect(sent.ecs.filter(command => command.constructor.name === "RegisterTaskDefinitionCommand").at(-1).input)
+            .toMatchObject({ cpu: "4096", memory: "16384", ephemeralStorage: { sizeInGiB: 60 } });
     });
 
     /* With zero-downtime deploys the drained old version is not stopped first:

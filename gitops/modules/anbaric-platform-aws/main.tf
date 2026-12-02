@@ -31,6 +31,14 @@ resource "terraform_data" "platform_image" {
   }
 }
 
+/* The tenant's Anbaric Extended Services key, which central derives and writes
+   beside the database URLs; the platform derives each app's own key from it.
+   Only read where a deployment serves this tenant's geography. */
+data "aws_secretsmanager_secret" "extended_services_key" {
+  count = var.extended_services_url == "" ? 0 : 1
+  name  = "${local.secret_prefix}/platform/extended-services-key"
+}
+
 /* This tenant's two connection URLs, one for the platform's own data and one
    handed to every app it deploys. Both are written before the stack is applied -
    by the control plane during signup, or by the root for a self-hosted install -
@@ -117,6 +125,7 @@ resource "aws_iam_role_policy" "read_secrets" {
         aws_secretsmanager_secret.auth0_client_secret.arn,
         aws_secretsmanager_secret.session_signing.arn,
         ], var.deploy_additional_services ? [var.additional_services_api_key_secret_arn] : [],
+        data.aws_secretsmanager_secret.extended_services_key[*].arn,
       var.ai_gateway_token_secret_arn == "" ? [] : [var.ai_gateway_token_secret_arn])
     }]
   })
@@ -182,6 +191,8 @@ resource "aws_ecs_task_definition" "platform" {
       { name = "ANBARIC_AUTH0_DOMAIN", value = var.auth0_domain },
       { name = "ANBARIC_AUTH0_CLIENT_ID", value = var.auth0_client_id },
       ], [
+      ], var.extended_services_url == "" ? [] : [
+      { name = "ANBARIC_EXTENDED_SERVICES_URL", value = var.extended_services_url },
       ], var.deploy_additional_services ? [
       { name = "ANBARIC_SERVICES_URL", value = "http://additional-services.${aws_service_discovery_private_dns_namespace.anbaric.name}:8790" },
       ] : [], var.ai_gateway_url == "" ? [] : [
@@ -204,7 +215,9 @@ resource "aws_ecs_task_definition" "platform" {
       { name = "ANBARIC_SERVICES_API_KEY", valueFrom = var.additional_services_api_key_secret_arn },
       ] : [], var.ai_gateway_token_secret_arn == "" ? [] : [
       { name = "ANBARIC_AI_GATEWAY_TOKEN", valueFrom = var.ai_gateway_token_secret_arn },
-    ])
+      ], [for secret in data.aws_secretsmanager_secret.extended_services_key : {
+        name = "ANBARIC_EXTENDED_SERVICES_TENANT_KEY", valueFrom = secret.arn
+    }])
 
     logConfiguration = {
       logDriver = "awslogs"

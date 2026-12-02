@@ -62,14 +62,19 @@ runs as they come due. Two things follow from that, both deliberate:
   is; if a machine must not catch up at all, make its action check that and
   return early.
 
-Every scheduled job carries the run it belongs to:
+Every scheduled job carries the run it belongs to, as `job.scheduledFor`:
 
 ```ts
 processRun.run = async (job) => {
-    const scheduledFor = new Date(await job.properties.get("scheduledFor"));
+    const scheduledFor = job.scheduledFor!;
     // …reconcile everything up to scheduledFor
 };
 ```
+
+Apps written before `job.scheduledFor` existed read the run from a property,
+`job.properties.get("scheduledFor")`. That still works, and a machine need not
+declare it, but it is kept only for those apps and will go at the next major
+version: use `job.scheduledFor`.
 
 ## Spreading the load
 

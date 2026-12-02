@@ -6,7 +6,9 @@ import {AppsCommand} from "./commands/AppsCommand";
 import {AppStatusCommand} from "./commands/AppStatusCommand";
 import {AppTailCommand} from "./commands/AppTailCommand";
 import {SecretsCommand} from "./commands/SecretsCommand";
+import {AppSettingsCommand} from "./commands/AppSettingsCommand";
 import {AppTearDownCommand} from "./commands/AppTearDownCommand";
+import {isAppSize} from "./AppSettings";
 import {ConfigureCommand} from "./commands/ConfigureCommand";
 import {DeployCommand} from "./commands/DeployCommand";
 import {JobsCommand} from "./commands/JobsCommand";
@@ -39,6 +41,8 @@ ${bold("Usage")}
   anbaric app status [name]                     show an app's deploy state and whether it is up
   anbaric app tail [name]                       stream an app's runtime logs to stdout (Ctrl-C to stop)
   anbaric app tear-down [name]                  stop and remove a deployed app (--yes to skip the prompt)
+  anbaric app settings [name]                   show an app's instance size, address, zero-downtime and public settings
+  anbaric app set [name]                        change them: --size, --subdomain, --zero-downtime, --public (--yes to skip the prompt)
   anbaric app docs regenerate [name]            regenerate the app's user docs from its source, without redeploying
   anbaric state-machines                        list registered state machines
   anbaric jobs create <sm-id> <start-state> [k=v ...]  create a job and queue it for processing
@@ -61,7 +65,11 @@ ${bold("Options")} ${dim("(every interactive prompt has a flag, for scripts and 
   --platform-url <url>                          platform to talk to ${dim("(login sets the default)")}
   --tenant <tenant>                             tenant to route to ${dim("(login learns it from your session)")}
   --environment <local|staging|production>      pick the platform without the interactive picker
-  --yes                                         app deploy/tear-down: don't prompt before replacing or removing
+  --yes                                         app deploy/tear-down/set: don't prompt before replacing, removing or changing what you pay
+  --size <small|large|ml|ml_xl>                 app set, app deploy: the instance size (ml and ml_xl are for apps that run ML models)
+  --subdomain <label>                           app set: the app's address
+  --zero-downtime <on|off>                      app set: bring a new version up beside the old one on deploy
+  --public <on|off>                             app set: let anyone open the app without signing in
   --name <name>                                 app configure: app name, skipping the prompt
   --port <port>                                 app configure: internal port, skipping the prompt
   --state <state>                               jobs list: only jobs in this state
@@ -82,6 +90,10 @@ const parse = () => {
                 "tenant": { type: "string" },
                 "environment": { type: "string" },
                 "yes": { type: "boolean" },
+                "size": { type: "string" },
+                "subdomain": { type: "string" },
+                "zero-downtime": { type: "string" },
+                "public": { type: "string" },
                 "name": { type: "string" },
                 "port": { type: "string" },
                 "state": { type: "string" },
@@ -147,6 +159,22 @@ const fail = (message : string) : number => {
     return 1;
 };
 
+const onOff = (value : string | undefined, flag : string) : boolean | undefined => {
+    if (value === undefined) return undefined;
+    if (value === "on" || value === "off") return value === "on";
+    throw new Error(`--${flag} takes on or off, not "${value}"`);
+};
+
+const settingsChange = () => {
+    if (values.size !== undefined && ! isAppSize(values.size)) throw new Error(`--size takes small, large, ml or ml_xl, not "${values.size}"`);
+    return {
+        size: values.size,
+        subdomain: values.subdomain,
+        zeroDowntime: onOff(values["zero-downtime"], "zero-downtime"),
+        public: onOff(values.public, "public"),
+    };
+};
+
 const runAppCommand = async (args : Array<string>) : Promise<number> => {
     const [subcommand, appName] = args;
 
@@ -154,7 +182,8 @@ const runAppCommand = async (args : Array<string>) : Promise<number> => {
         case "configure":
             return configureCommand().run(findAppRoot());
         case "deploy":
-            return new DeployCommand(await clientForDeploy(), values.yes ?? false, configureCommand()).run(findAppRoot());
+            if (values.size !== undefined && ! isAppSize(values.size)) return fail(`--size takes small, large, ml or ml_xl, not "${values.size}"`);
+            return new DeployCommand(await clientForDeploy(), values.yes ?? false, configureCommand(), values.size).run(findAppRoot());
         case "update":
             return new DeployCommand(await clientForDeploy(), true, configureCommand()).run(findAppRoot());
         case "status":
@@ -165,6 +194,10 @@ const runAppCommand = async (args : Array<string>) : Promise<number> => {
         case "teardown":
             return new AppTearDownCommand(await clientFromConfig(), values.yes ?? false)
                 .run(await resolveAppName(appName));
+        case "settings":
+            return new AppSettingsCommand(await clientFromConfig()).show(await resolveAppName(appName));
+        case "set":
+            return new AppSettingsCommand(await clientFromConfig(), values.yes ?? false).set(await resolveAppName(appName), settingsChange());
         case "docs":
             if (args[1] !== "regenerate") return fail("usage: anbaric app docs regenerate [name]");
             return new RegenerateDocsCommand(await clientFromConfig()).run(await resolveAppName(args[2]));

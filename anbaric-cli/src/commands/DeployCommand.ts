@@ -3,6 +3,7 @@ import {mkdtemp, readFile, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {AppConfig, AppConfigValues} from "../AppConfig";
+import {AppSettings, AppSize, SIZE_NAMES} from "../AppSettings";
 import {PlatformClient} from "../PlatformClient";
 import {bold, check, cross, dim, red} from "../ui/Ansi";
 import {confirm} from "../ui/Prompt";
@@ -26,7 +27,8 @@ type DeployedApp = {
 class DeployCommand {
 
     constructor(private client : PlatformClient, private replaceWithoutAsking : boolean = false,
-                private configureCommand : ConfigureCommand = new ConfigureCommand()) {}
+                private configureCommand : ConfigureCommand = new ConfigureCommand(),
+                private size? : AppSize) {}
 
     async run(appDirectory : string) : Promise<number> {
         const appDir = resolve(appDirectory);
@@ -52,6 +54,7 @@ class DeployCommand {
 
         if (outcome.status === "running") {
             console.log(`${check} ${bold(config.name)} is live at ${bold(this.liveUrl(outcome, config.name))}`);
+            if (this.size) return this.resize(config.name, this.size);
             return 0;
         }
         console.log(`${cross} Deployment of ${bold(config.name)} ${outcome.status}`);
@@ -115,6 +118,26 @@ class DeployCommand {
         }
 
         return { status: "timed out" };
+    }
+
+    /* A size asked for on the command line, applied once the app is up: an
+       app is always deployed small first, and moved onto its instance after.
+       If only the move fails, the deploy still stands, and that is said. */
+    private async resize(appName : string, size : AppSize) : Promise<number> {
+        const settings = new AppSettings(this.client);
+        try {
+            if ((await settings.of(appName)).size === size) return 0;
+
+            const price = (await settings.prices())[size];
+            console.log(`Moving ${bold(appName)} to ${SIZE_NAMES[size]}${price ? dim(` (${price} a month)`) : ""}`);
+            await settings.change(appName, { size });
+            console.log(`${check} ${bold(appName)} is on ${SIZE_NAMES[size]}`);
+            return 0;
+        } catch (error) {
+            console.log(`${cross} ${bold(appName)} is live, but could not be moved to ${SIZE_NAMES[size]}: ${error instanceof Error ? error.message : error}`);
+            console.log(dim(`  Try again with: anbaric app set ${appName} --size ${size}`));
+            return 1;
+        }
     }
 
 }

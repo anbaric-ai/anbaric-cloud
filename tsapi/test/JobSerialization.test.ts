@@ -39,6 +39,14 @@ describe("job serialization", () => {
         expect(roundTripped.appId).toBe("crm");
     });
 
+    it("round-trips the scheduled run a job was started for", () => {
+        const scheduledFor = new Date("2026-12-02T02:00:00Z");
+        const job = new Job("job-1", new Map(), "start", "nightly", undefined, "system", undefined, undefined, undefined,
+            undefined, undefined, undefined, undefined, scheduledFor);
+
+        expect(deserializeJob(serializeJob(job)).scheduledFor).toEqual(scheduledFor);
+    });
+
     it("fills sensible defaults when deserializing a legacy payload", () => {
         const job = deserializeJob({ id: "job-1", state: "review", properties: {} });
 

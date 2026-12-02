@@ -28,6 +28,21 @@ project — they walk up to the nearest `package.json`.
 | `anbaric app status [name]` | Show deploy state (`building`, `draining`, `running`, `failed`, `stopped`), liveness, and recent logs. |
 | `anbaric app tail [name]` | Stream the app's runtime logs. |
 | `anbaric app tear-down [name]` | Stop and remove the app (prompts unless `--yes`). A running app is drained first. |
+| `anbaric app settings [name]` | Show the app's instance size, address, and whether it has zero-downtime deploys and is public, with what each costs. |
+| `anbaric app set [name]` | Change them with `--size`, `--subdomain`, `--zero-downtime` and `--public`. A change that costs more says what it costs a month and prompts unless `--yes`. |
+
+**Instance sizes.** `small` suits most apps and `large` gets faster compute and
+twice the memory. `ml` (ML Optimized) and `ml_xl` (ML Optimized XL) are for
+apps that run machine learning models: they have the compute, memory and disk
+that Python, its libraries and a model's weights need. An app that runs a model
+on `small` or `large` will run short of memory. Changing size restarts the app
+on the new instance once it has finished what it has in hand.
+
+```bash
+anbaric app set --size ml                 # the app you are in, onto ML Optimized
+anbaric app set crm --public on --yes     # open crm to the public, without the prompt
+anbaric app deploy --size ml              # deploy, then move onto ML Optimized
+```
 
 **Draining.** Replacing or removing an app never cuts a job off mid-step. The
 running version is told to stop taking on new work — messages the platform
@@ -86,7 +101,10 @@ ask for, so the CLI runs unattended in scripts and CI.
 | `--tenant <tenant>` | all | Target tenant. Falls back to `ANBARIC_TENANT`, then stored config. |
 | `--name <name>` | `app configure`/`deploy`/`update` | App name; prompts if omitted (suggested from `package.json`). |
 | `--port <port>` | `app configure`/`deploy`/`update` | Internal port (1–65535); prompts if omitted. |
-| `--yes` | `app deploy`, `app tear-down`, `jobs kill-old` | Skip confirmation. (`app update` implies it.) |
+| `--yes` | `app deploy`, `app tear-down`, `app set`, `jobs kill-old` | Skip confirmation. (`app update` implies it.) |
+| `--size <small\|large\|ml\|ml_xl>` | `app set`, `app deploy` | The instance size. |
+| `--subdomain <label>` | `app set` | The app's address. |
+| `--zero-downtime <on\|off>`, `--public <on\|off>` | `app set` | Zero-downtime deploys; opening the app to anyone without signing in. |
 | `--state <state>`, `--status <status>`, `--app <app>` | `jobs list` | Only jobs in that state / with that status (`active`, `Awaiting input`, `Failed`, `Stalled`) / belonging to that app. |
 | `--page <n>`, `--page-size <n>` | `jobs list` | Which page (from 0) and how many per page (default 100). |
 | `--oldest` | `jobs list` | Oldest first instead of newest. |
