@@ -28,6 +28,10 @@ class ExtendedServicesClient {
         return await (await this.request("PUT", path, body)).json() as T;
     }
 
+    async deleteJson<T>(path : string) : Promise<T> {
+        return await (await this.request("DELETE", path)).json() as T;
+    }
+
     async post(path : string, body : unknown) : Promise<Response> {
         return this.request("POST", path, body);
     }

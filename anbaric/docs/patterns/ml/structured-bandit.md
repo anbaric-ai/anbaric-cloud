@@ -110,11 +110,37 @@ def choose(bandit, x):
     chosen = random.randrange(len(arms)) if random.random() < epsilon else best
     propensity = (1 - epsilon) + epsilon / len(arms) if chosen == best else epsilon / len(arms)
     return {"arm": arms[chosen], "propensity": propensity, "expected": dict(zip(arms, expected))}
+
+
+def replay(bandit, decisions):
+    """An offline estimate of how the bandit would do: of the held-out decisions
+    where the arm it expects most of is the arm that was played, the mean reward,
+    beside the mean reward of every decision as it was made."""
+    thetas = {arm: numpy.linalg.solve(bandit["a"][arm], bandit["b"][arm]) for arm in bandit["arms"]}
+    logged, matched = [], []
+    for x, arm, propensity, reward in decisions:
+        logged.append(float(reward))
+        if max(bandit["arms"], key=lambda each: float(thetas[each] @ x)) == arm:
+            matched.append(float(reward))
+    scores = {"logged_mean_reward": sum(logged) / len(logged), "matched": len(matched)}
+    if matched:
+        scores["mean_reward"] = sum(matched) / len(matched)
+    return scores
 ```
 
 ## `ml/follow-up/train.py`
 
+With enough decisions to spare some, a fifth are held out: the bandit is fitted
+on the rest and replayed against them, then fitted again on all of them, and
+that is the one saved. The replay is an offline estimate, not a trial. It reports `mean_reward`,
+the mean reward of the held-out decisions where the bandit would have chosen the
+arm that was played, and `matched`, how many those were, beside
+`logged_mean_reward`, the mean reward of the choices as they were made. A
+`mean_reward` above `logged_mean_reward` suggests the bandit chooses better than
+the log did; with few matches, it is only a hint.
+
 ```python
+import random
 import anbaric_ml
 import linucb
 from features import DIMENSIONS, vector
@@ -122,10 +148,19 @@ from features import DIMENSIONS, vector
 params = anbaric_ml.hyperparameters()
 arms = params.get("arms", ["call", "email", "nurture"])
 
-decisions = ((vector(record["context"]), record["arm"], record.get("propensity"), record["reward"])
-             for record in anbaric_ml.dataset())
-bandit = linucb.fit(decisions, arms, DIMENSIONS, ridge=params.get("ridge", 1.0))
-linucb.save(bandit, anbaric_ml.model_dir(), alpha=params.get("alpha", 1.0), epsilon=params.get("epsilon", 0.1))
+
+def fit(decisions):
+    return linucb.fit(decisions, arms, DIMENSIONS, ridge=params.get("ridge", 1.0))
+
+
+decisions = [(vector(record["context"]), record["arm"], record.get("propensity"), record["reward"])
+             for record in anbaric_ml.dataset()]
+if len(decisions) >= 50:
+    random.Random(0).shuffle(decisions)
+    held_out = len(decisions) // 5
+    anbaric_ml.report(**linucb.replay(fit(decisions[held_out:]), decisions[:held_out]))
+
+linucb.save(fit(decisions), anbaric_ml.model_dir(), alpha=params.get("alpha", 1.0), epsilon=params.get("epsilon", 0.1))
 ```
 
 ## `ml/follow-up/predict.py`
@@ -154,7 +189,7 @@ numpy>=1.26
 ```ts
 await ml.train("follow-up", { dataset: "follow-ups", instance: "cpu", hyperparameters: { arms: ["call", "email", "nurture"] } });
 
-const { arm, propensity } = await ml.infer<{ arm : string, propensity : number }>("follow-up", context, { label: "production" });
+const { arm, propensity } = await ml.infer<{ arm : string, propensity : number }>("follow-up", context);
 ```
 
 A bandit can start before there are any outcomes: prepare the decisions you

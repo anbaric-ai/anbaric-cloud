@@ -31,7 +31,7 @@ const exists = (path : string) : Promise<boolean> => stat(path).then(() => true,
    wait on the same load, and a version's weights are downloaded once.
 
    A model asked for by version is that version for good. One asked for by
-   label, or as the latest, is checked for a newer version at most once a
+   label, or as the default, is checked for a newer version at most once a
    minute - in the background, never on a prediction's path. When there is
    one, its worker takes over once it is ready, and the old one finishes what
    it has in hand before it stops. A check that fails leaves the current

@@ -2,6 +2,7 @@ import {createServer, IncomingHttpHeaders, Server, ServerResponse} from "node:ht
 import {AddressInfo} from "node:net";
 
 type Received = {
+    method : string,
     path : string,
     headers : IncomingHttpHeaders,
     body : any,
@@ -22,7 +23,7 @@ const startFakeExtendedServices = async (answer : Answer) => {
         request.on("data", chunk => chunks.push(chunk));
         request.on("end", () => {
             const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
-            received.push({ path: request.url ?? "", headers: request.headers, body });
+            received.push({ method: request.method ?? "", path: request.url ?? "", headers: request.headers, body });
             answer(request.url ?? "", body, response);
         });
     });

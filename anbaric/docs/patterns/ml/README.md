@@ -40,17 +40,18 @@ called from your actions.
 ## Retraining as a state machine
 
 Training is slow, so it belongs in a state machine. This one prepares the data,
-trains, checks the new version against the one in production, and promotes it
-only if it is better. Schedule it to run nightly or weekly with the
-[job run scheduler](../../features/scheduled-runs.md).
+trains, compares the new version's metrics with the default version's, and makes
+it the default only if it is better. Schedule it to run nightly or weekly with
+the [job run scheduler](../../features/scheduled-runs.md).
 
 ```ts
 // src/retraining.ts
 import {Action, Code, JobRunScheduler, PropertyDefinition, Schedule, State, StateMachine, Terminal, Transition} from "anbaric";
-import {MachineLearning} from "anbaric-extended-services";
-import {labelledLeads, holdOutLeads} from "./data";
+import {DEFAULT_LABEL, MachineLearning} from "anbaric-extended-services";
+import {labelledLeads} from "./data";
 
 const MODEL = "lead-score";
+const METRIC = "val_auc";
 const ml = new MachineLearning();
 const trainer = new Code("retraining");
 
@@ -77,29 +78,19 @@ checkRun.run = async (job) => {
         ...(run.version ? [["version", run.version]] as const : [])]);
 };
 
-const evaluate = new Action("Compare with production", trainer);
-evaluate.longRunning = true;
+const evaluate = new Action("Compare with the default", trainer);
 evaluate.run = async (job) => {
-    const candidate = await accuracy(await job.properties.get("version"));
-    const current = await accuracy(undefined, "production").catch(() => 0);
-    return new Map([["better", candidate > current]]);
+    const { versions, labels } = await ml.versions(MODEL);
+    const metricOf = (version? : string) => versions.find(each => each.version === version)?.metrics?.final[METRIC];
+    const candidate = metricOf(await job.properties.get("version"));
+    const current = metricOf(labels.find(each => each.label === DEFAULT_LABEL)?.version);
+    return new Map([["better", candidate !== undefined && (current === undefined || candidate > current)]]);
 };
 
-const promote = new Action("Promote", trainer);
+const promote = new Action("Make it the default", trainer);
 promote.run = async (job) => {
-    await ml.promote(MODEL, await job.properties.get("version"));
+    await ml.promote(MODEL, await job.properties.get("version"), DEFAULT_LABEL);
     return new Map([["promoted", true]]);
-};
-
-/* The share of held-out leads a version scores the right side of 0.5. */
-const accuracy = async (version? : string, label? : string) : Promise<number> => {
-    const leads = await holdOutLeads();
-    let right = 0;
-    for (const lead of leads) {
-        const { score } = await ml.infer<{ score : number }>(MODEL, lead, { version, label });
-        if ((score >= 0.5) === lead.converted) right++;
-    }
-    return right / leads.length;
 };
 
 const retraining = new StateMachine("retraining", [
@@ -127,8 +118,43 @@ JobRunScheduler.instance().schedule(retraining, new Schedule(Schedule.everyDay()
 export {retraining};
 ```
 
-The first time, there is nothing in production to compare against, so the first
-version that trains is promoted.
+`METRIC` is the one that matters for the pattern, as its `train.py` reports it:
+`val_auc` for lead scores, `val_recall` when missing a relevant article is the
+costly mistake, `mean_reward` for a bandit. For a metric where lower is better,
+such as `val_rmse`, flip the comparison. Each version is measured on its own
+held-out data, so the comparison is a fair guide rather than an exact one.
+
+The first time, no version is the default, so the first version that reports the
+metric becomes it. A version that reports no metric is never made the default,
+and until one is, inference uses the latest version.
+
+## Metrics and the default version
+
+A `train.py` reports how training went with `anbaric_ml.report`, as named
+numbers, and `anbaric_ml.evaluate`, which scores predictions against the truth
+and reports accuracy, precision, recall and F1:
+
+```python
+anbaric_ml.report(step=epoch, loss=0.21, val_loss=0.25)
+anbaric_ml.evaluate(true_labels, predicted_labels, prefix="val_")
+```
+
+With two classes, precision, recall and F1 are for the positive one (`1` or
+`True`, or the one named by `positive=`); with more, they are averaged over the
+classes. `prefix="val_"` names held-out scores apart from training ones. Report
+once per epoch or round where training has them, so each metric draws a curve.
+
+Each metric's last value is kept with the version the run makes. The console's
+Machine learning page shows each version's metrics and curves, and
+`ml.versions(MODEL)` returns them as `metrics.final` (each metric's last value)
+and `metrics.history` (its values by step).
+
+Inference that names no version or label uses the version labelled `"default"`,
+and the latest version while none is. Make a version the default with
+`ml.promote(MODEL, version, DEFAULT_LABEL)` or "Make default" on the console's
+Machine learning page, and go back to the latest with
+`ml.removeLabel(MODEL, DEFAULT_LABEL)`. Running apps pick up the change within a
+minute, with no redeploy.
 
 ## Keeping inference fast
 
@@ -164,7 +190,7 @@ call `infer` once when your app starts.
 const score = new Action("Score the lead", new Code("scoring"));
 score.run = async (job) => {
     const lead = await job.properties.toMap();
-    const { score } = await ml.infer<{ score : number }>("lead-score", Object.fromEntries(lead), { label: "production" });
+    const { score } = await ml.infer<{ score : number }>("lead-score", Object.fromEntries(lead));
     return new Map([["score", score]]);
 };
 ```
@@ -178,7 +204,7 @@ it was to make each choice**, so every bandit's `predict` returns a
 log:
 
 ```ts
-const { arm, propensity } = await ml.infer<{ arm : string, propensity : number }>("article-ranker", article, { label: "production" });
+const { arm, propensity } = await ml.infer<{ arm : string, propensity : number }>("article-ranker", article);
 return new Map<string, unknown>([["shownAs", arm], ["propensity", propensity]]);
 // later, when the reader acts: new Map([["reward", clicked ? 1 : 0]])
 ```

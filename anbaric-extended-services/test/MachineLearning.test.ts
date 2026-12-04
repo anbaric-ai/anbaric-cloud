@@ -4,7 +4,7 @@ import {join} from "node:path";
 import {gunzipSync} from "node:zlib";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {ExtendedServicesClient} from "../src/ExtendedServicesClient";
-import {MachineLearning} from "../src/MachineLearning";
+import {DEFAULT_LABEL, MachineLearning} from "../src/MachineLearning";
 import {packFolder, unpackInto} from "../src/ml/archives";
 import {LoadedModels} from "../src/ml/LoadedModels";
 import {connectionTo, startFakeExtendedServices} from "./fakeExtendedServices";
@@ -104,6 +104,25 @@ describe("MachineLearning", () => {
         await ml.promote("lead-score", "r1");
 
         expect(service.received.at(-1)).toMatchObject({ path: "/ml/models/lead-score/labels/production", body: { version: "r1" } });
+    });
+
+    it("lists the app's models", async () => {
+        answers["/ml/models$"] = { models: [{ model: "lead-score", versions: 2, latest: "r2", labels: [] }] };
+
+        expect(await mlWith().models()).toEqual([{ model: "lead-score", versions: 2, latest: "r2", labels: [] }]);
+    });
+
+    it("makes a version the default, and removes the default to go back to the latest", async () => {
+        answers["/labels/default$"] = { label: "default", version: "r1" };
+        const ml = mlWith();
+
+        await ml.promote("lead-score", "r1", DEFAULT_LABEL);
+        await ml.removeLabel("lead-score", DEFAULT_LABEL);
+
+        expect(service.received.slice(-2)).toEqual([
+            expect.objectContaining({ method: "PUT", path: "/ml/models/lead-score/labels/default", body: { version: "r1" } }),
+            expect.objectContaining({ method: "DELETE", path: "/ml/models/lead-score/labels/default" }),
+        ]);
     });
 
     it("infers with the trained weights through the model's own predict.py, loading it once", async () => {

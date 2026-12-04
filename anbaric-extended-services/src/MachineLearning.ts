@@ -48,10 +48,24 @@ type TrainingRun = {
     failureReason? : string,
 };
 
-type ModelVersions = {
-    versions : Array<{ version : string, run : string, dataset : string, datasetVersion : string, createdAt : string }>,
-    labels : Array<{ label : string, version : string, labelledAt : string }>,
+/* What a training run reported with anbaric_ml.report(): each metric's last
+   value, and its values over the run by step. */
+type VersionMetrics = {
+    final : Record<string, number>,
+    history : Record<string, Array<{ step : number, value : number }>>,
 };
+
+type ModelLabel = { label : string, version : string, labelledAt : string };
+
+type ModelVersions = {
+    versions : Array<{ version : string, run : string, dataset : string, datasetVersion : string, createdAt : string, metrics? : VersionMetrics }>,
+    labels : Array<ModelLabel>,
+};
+
+type ModelSummary = { model : string, versions : number, latest? : string, labels : Array<ModelLabel> };
+
+// The label inference uses when it is asked for no version or label of its own.
+const DEFAULT_LABEL = "default";
 
 type InferOptions = WeightsChoice & {
     // The folder holding predict.py; ml/<model> otherwise.
@@ -79,12 +93,12 @@ const upload : Upload = async (url, body) => {
    provide. */
 class MachineLearning {
 
-    private models : LoadedModels;
+    private loadedModels : LoadedModels;
 
     constructor(private client : ExtendedServicesClient = new ExtendedServicesClient(),
                 private uploadTo : Upload = upload,
                 models? : LoadedModels) {
-        this.models = models ?? new LoadedModels(client);
+        this.loadedModels = models ?? new LoadedModels(client);
     }
 
     /* Uploads records as a new version of a dataset, in parts, so a dataset
@@ -134,27 +148,38 @@ class MachineLearning {
         return this.client.getJson<TrainingRun>(`/ml/runs/${encodeURIComponent(run)}`);
     }
 
+    async models() : Promise<Array<ModelSummary>> {
+        return (await this.client.getJson<{ models : Array<ModelSummary> }>("/ml/models")).models;
+    }
+
     async versions(model : string) : Promise<ModelVersions> {
         return this.client.getJson<ModelVersions>(`/ml/models/${encodeURIComponent(model)}/versions`);
     }
 
     /* Points a label at a version, so inference that asks for the label moves
-       onto it within a minute. */
+       onto it within a minute. Labelling a version "default" makes it the one
+       inference uses when it names no version or label. */
     async promote(model : string, version : string, label : string = "production") : Promise<void> {
         await this.client.putJson(`/ml/models/${encodeURIComponent(model)}/labels/${encodeURIComponent(label)}`, { version });
     }
 
+    // Removing the "default" label puts inference back on the latest version.
+    async removeLabel(model : string, label : string) : Promise<void> {
+        await this.client.deleteJson(`/ml/models/${encodeURIComponent(model)}/labels/${encodeURIComponent(label)}`);
+    }
+
     /* One prediction from the model: the named version, the version a label
-       points at, or the latest. The first call loads the model, which can take
-       a while; later ones reuse it. */
+       points at, or else the default version - the latest, until one is
+       labelled "default". The first call loads the model, which can take a
+       while; later ones reuse it. */
     async infer<T = unknown>(model : string, input : unknown, options : InferOptions = {}) : Promise<T> {
         const { code, ...choice } = options;
-        const worker = await this.models.workerFor(model, choice, this.codeDirFor(model, code));
+        const worker = await this.loadedModels.workerFor(model, choice, this.codeDirFor(model, code));
         return await worker.predict(input) as T;
     }
 
     stop() : void {
-        this.models.stopAll();
+        this.loadedModels.stopAll();
     }
 
     private codeDirFor(model : string, code? : string) : string {
@@ -176,5 +201,5 @@ class MachineLearning {
 
 }
 
-export { MachineLearning };
-export type { InferOptions, ModelVersions, PreparedDataset, TrainingInstance, TrainingRun, TrainOptions };
+export { DEFAULT_LABEL, MachineLearning };
+export type { InferOptions, ModelLabel, ModelSummary, ModelVersions, PreparedDataset, TrainingInstance, TrainingRun, TrainOptions, VersionMetrics };

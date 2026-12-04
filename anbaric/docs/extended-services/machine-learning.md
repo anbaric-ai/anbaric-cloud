@@ -35,7 +35,23 @@ anbaric_ml.dataset()          # every record you prepared, one at a time
 anbaric_ml.dataframe()        # the same as a pandas DataFrame (needs pandas)
 anbaric_ml.hyperparameters()  # what you passed to train()
 anbaric_ml.model_dir()        # where train.py saves its weights
+
+anbaric_ml.report(step=epoch, loss=0.21, val_loss=0.25)  # how training is going
+anbaric_ml.evaluate(y_true, y_pred, prefix="val_")       # accuracy, precision, recall and F1
 ```
+
+### Reporting metrics
+
+`report` records named numbers as training goes: give it a `step` (an epoch, a
+round) and any metrics you like. `evaluate` scores predictions against the truth
+and reports accuracy, precision, recall and F1: for the positive class when
+there are two (`1` or `True`, or the one you name with `positive=`), and
+averaged over the classes otherwise. Score data the model did not train on - a
+held-out slice - and name it apart with `prefix="val_"`.
+
+Each version keeps the last value of every metric and its values by step. They
+are in `versions()`, and the console's **Machine learning** page shows them
+beside each version, with a curve for each metric reported more than once.
 
 Whatever `train.py` leaves in `model_dir()` becomes the version's weights.
 `predict.py` gets them back in the folder it is given:
@@ -51,7 +67,7 @@ def predict(model, input):
 ## 1. Prepare a dataset
 
 ```ts
-import {MachineLearning} from "anbaric-extended-services";
+import {DEFAULT_LABEL, MachineLearning} from "anbaric-extended-services";
 
 const ml = new MachineLearning();
 const prepared = await ml.prepare("leads", records);   // an array, or any (async) iterable
@@ -94,25 +110,31 @@ to your app.
 ## 3. Infer
 
 ```ts
-const { score } = await ml.infer<{ score : number }>("lead-score", lead, { label: "production" });
+const { score } = await ml.infer<{ score : number }>("lead-score", lead);
 ```
 
 `infer` loads the model once, in a Python process beside your app, and keeps it
-loaded. Ask for a `version`, a `label`, or neither for the latest. A model asked
-for by label moves onto a newly promoted version within a minute, without a
-restart.
+loaded. With no options it uses the model's **default** version: the one
+labelled `default`, or the latest while none is. Ask for a `version` or a
+`label` to use another. Whenever the default or a label moves, a running app
+moves onto that version within a minute, without a restart.
 
-## Versions and labels
+## Versions, labels and the default
 
 ```ts
-await ml.versions("lead-score");                       // every version, and what each label points at
-await ml.promote("lead-score", run.version!);          // point "production" at a version
-await ml.promote("lead-score", run.version!, "canary");
+await ml.models();                                     // the app's models, with their labels
+await ml.versions("lead-score");                       // every version, its metrics, and what each label points at
+await ml.promote("lead-score", run.version!, DEFAULT_LABEL);  // make a version the default
+await ml.removeLabel("lead-score", DEFAULT_LABEL);     // back to the latest
+await ml.promote("lead-score", run.version!, "canary");       // any other label
 ```
 
-Every run makes a version, and nothing serves it until you say so. Infer with a
-label, `production` by convention, and promote a version once it has proved
-itself. Rolling back is promoting the previous version.
+Until a version is made the default, every new run's version is used as soon as
+it trains. Once one is, new versions wait until you promote them: compare a new
+version's metrics with the default's and promote it if it is better, by hand on
+the console's **Machine learning** page (**Make default**) or in a state machine
+(see [retraining](../patterns/ml/README.md)). Rolling back is making the previous
+version the default again.
 
 ## Instance sizes
 

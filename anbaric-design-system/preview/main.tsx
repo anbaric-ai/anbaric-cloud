@@ -22,6 +22,7 @@ import { Slider } from '../components/Slider'
 import { Graph } from '../components/Graph'
 import { ColumnChart } from '../components/ColumnChart'
 import { StackedAreaChart } from '../components/StackedAreaChart'
+import { LineChart } from '../components/LineChart'
 import { Tooltip } from '../components/Tooltip'
 import { OptionsMenu } from '../components/OptionsMenu'
 import { ConcentrationCurve } from '../components/ConcentrationCurve'
@@ -845,6 +846,22 @@ function ComponentDemos() {
           labels={Array.from({ length: 12 }, (_, index) => `1 Nov + ${index} days`)}
           threshold={{ value: 300, label: '300 a day' }}
           aria-label="Example daily work by difficulty against an allowance of 300 a day"
+        />
+      </Section>
+
+      <Section title="LineChart">
+        <p className="component-demo__body">
+          A few lines over a shared x, unstacked and on one scale fitted to the
+          values, such as a model's loss and validation loss over its training
+          steps. Hovering shows each line's nearest value; the legend appears
+          once there are two lines.
+        </p>
+        <LineChart
+          series={[
+            { label: 'loss', points: Array.from({ length: 30 }, (_, step) => ({ x: step, y: 0.2 + 0.9 * Math.exp(-step / 6) })) },
+            { label: 'val_loss', points: Array.from({ length: 10 }, (_, index) => ({ x: index * 3, y: 0.28 + 0.85 * Math.exp(-index / 2.2) })) },
+          ]}
+          aria-label="Example training loss and validation loss falling over 30 steps"
         />
       </Section>
     </>

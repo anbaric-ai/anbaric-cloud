@@ -22,6 +22,7 @@ import {AuditSweep, DEFAULT_RETENTION_DAYS} from "./auditing/AuditSweep";
 import {PostgresJsonStore} from "./data-store/PostgresJsonStore";
 import {PostgresQueue} from "./queuing/PostgresQueue";
 import {DockerBuildLayer} from "./app-management/DockerBuildLayer";
+import {AppModels} from "./app-management/AppModels";
 import {ExtendedServicesAppKeys} from "./app-management/ExtendedServicesAppKeys";
 import {FargateBuildLayer} from "./app-management/FargateBuildLayer";
 import {DocGenerator} from "./docs/DocGenerator";
@@ -68,6 +69,11 @@ const appsDir = process.env.ANBARIC_APPS_DIR ?? "/tmp/anbaric-apps";
 const docGenerator = new DocGenerator(new GatewayDocModel(), new PostgresAppDocsStore(pool));
 const appSettings = new PostgresAppSettingsStore(pool);
 
+const extendedServices = process.env.ANBARIC_EXTENDED_SERVICES_URL && process.env.ANBARIC_EXTENDED_SERVICES_TENANT_KEY
+    ? new ExtendedServicesAppKeys(process.env.ANBARIC_EXTENDED_SERVICES_URL, process.env.ANBARIC_TENANT ?? "",
+        process.env.ANBARIC_EXTENDED_SERVICES_TENANT_KEY)
+    : undefined;
+
 const buildLayer = process.env.ANBARIC_BUILD_LAYER === "docker"
     ? new DockerBuildLayer(appsDir, {
         baseImage: process.env.ANBARIC_APP_BASE_IMAGE ?? "anbaric-v2-platform:local",
@@ -95,10 +101,7 @@ const buildLayer = process.env.ANBARIC_BUILD_LAYER === "docker"
         platformUrl: process.env.ANBARIC_PLATFORM_INTERNAL_URL!,
         servicesUrl: process.env.ANBARIC_SERVICES_URL,
         servicesApiKey: process.env.ANBARIC_SERVICES_API_KEY,
-        extendedServices: process.env.ANBARIC_EXTENDED_SERVICES_URL && process.env.ANBARIC_EXTENDED_SERVICES_TENANT_KEY
-            ? new ExtendedServicesAppKeys(process.env.ANBARIC_EXTENDED_SERVICES_URL, process.env.ANBARIC_TENANT ?? "",
-                process.env.ANBARIC_EXTENDED_SERVICES_TENANT_KEY)
-            : undefined,
+        extendedServices,
         sqlDatabaseUrlSecretArn: process.env.ANBARIC_AWS_APP_SQL_URL_SECRET,
         sqlSchema: process.env.ANBARIC_SQL_SCHEMA,
         docGenerator,
@@ -177,7 +180,7 @@ const server = new HostingServer(jobs, queue, registry, buildLayer,
     (appId) => new PostgresPromptManager(pool, appId), fileStorageFor, subdomains, billing, appSettings, new PostgresSkillStore(pool),
     // The control plane's key, which the operators hold, is what writes a managed skill.
     process.env.ANBARIC_CLI_KEY_LOOKUP_SECRET || undefined,
-    new PostgresStateMachineStore(pool), trafficRecorder, trafficReport);
+    new PostgresStateMachineStore(pool), trafficRecorder, trafficReport, extendedServices && new AppModels(extendedServices));
 const port = await server.listen(hostingPort);
 const internal = await server.listenInternal(internalPort);
 

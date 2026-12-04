@@ -24,6 +24,13 @@ describe("CentralBilling", () => {
         expect((init.headers as Record<string, string>)["x-anbaric-central-key"]).toBe("central-secret");
     });
 
+    it("asks central for the tenant's price list with the key", async () => {
+        const fetchFn = answering(200, { billing: "payAsYouGo", currency: "GBP" });
+
+        expect(await billing(fetchFn).prices()).toEqual({ billing: "payAsYouGo", currency: "GBP" });
+        expect(fetchFn.mock.calls[0][0]).toBe("https://central.example/usage/acme/prices");
+    });
+
     it("asks central for a billing portal, saying where to come back to", async () => {
         const fetchFn = answering(200, { url: "https://billing.stripe.com/p/xyz" });
 

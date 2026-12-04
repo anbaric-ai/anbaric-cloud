@@ -47,6 +47,12 @@ def frame(records):
 
 ## `ml/lead-score/train.py`
 
+A fifth of the leads are held out of training to measure the model on, and the
+model trained on the rest is the one saved. The held-out scores are reported
+with the version: `val_auc` for how well it ranks leads, and accuracy,
+precision, recall and F1 of calling a lead with a score of 0.5 or more a
+conversion.
+
 ```python
 import joblib
 import anbaric_ml
@@ -77,7 +83,8 @@ model = make_pipeline(categories, HistGradientBoostingClassifier(
 ))
 model.fit(train_x, train_y)
 
-print(f"held-out AUC: {roc_auc_score(test_y, model.predict_proba(test_x)[:, 1]):.3f}")
+anbaric_ml.report(val_auc=roc_auc_score(test_y, model.predict_proba(test_x)[:, 1]))
+anbaric_ml.evaluate(test_y, model.predict(test_x), prefix="val_")
 joblib.dump(model, f"{anbaric_ml.model_dir()}/model.joblib")
 ```
 
@@ -108,8 +115,20 @@ joblib
 
 ```ts
 await ml.train("lead-score", { dataset: "leads", instance: "cpu" });
-// ...once the run completes and is promoted:
-const { score } = await ml.infer<{ score : number }>("lead-score", lead, { label: "production" });
+// with no version named, inference uses the default version, or the latest while none is
+const { score } = await ml.infer<{ score : number }>("lead-score", lead);
+```
+
+To predict a number rather than a class (a deal's value, say), use
+`HistGradientBoostingRegressor`, split without `stratify`, return
+`float(model.predict(frame([lead]))[0])` from `predict`, and report the errors
+on the held-out leads in place of `evaluate`:
+
+```python
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+
+predicted = model.predict(test_x)
+anbaric_ml.report(val_mae=mean_absolute_error(test_y, predicted), val_rmse=root_mean_squared_error(test_y, predicted))
 ```
 
 Retrain on a schedule as new outcomes arrive, with the
@@ -131,4 +150,14 @@ encode = ColumnTransformer([
     ("numbers", make_pipeline(SimpleImputer(), StandardScaler()), ["employees", "pageViews", "daysSinceSignup"]),
 ])
 model = make_pipeline(encode, MLPClassifier(hidden_layer_sizes=(64, 32), early_stopping=True, random_state=0))
+```
+
+An MLP trains in epochs, so it can draw a curve: after `model.fit`, report its
+training loss and its score on the slice `early_stopping` keeps back, one step
+per epoch.
+
+```python
+network = model[-1]
+for epoch, (loss, score) in enumerate(zip(network.loss_curve_, network.validation_scores_)):
+    anbaric_ml.report(step=epoch, loss=loss, stopping_accuracy=score)
 ```

@@ -76,6 +76,14 @@ describe("the costs page's billing api", () => {
         expect(central.mock.calls[0][0]).toBe("https://central.example/usage/acme");
     });
 
+    it("gives a builder the tenant's price list as central reports it, and keeps it from someone who only uses the apps", async () => {
+        const prices = (who : string) => fetch(`${baseUrl}/api/v2/billing/prices`, { headers: { cookie: as(who) } });
+
+        expect((await prices("bob")).status).toBe(200);
+        expect(central.mock.calls.at(-1)![0]).toBe("https://central.example/usage/acme/prices");
+        expect((await prices("fox")).status).toBe(403);
+    });
+
     it("keeps the costs from someone who only uses the apps", async () => {
         expect((await summary("fox")).status).toBe(403);
         expect(central).not.toHaveBeenCalled();

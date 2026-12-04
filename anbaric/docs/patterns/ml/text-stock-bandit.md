@@ -28,14 +28,18 @@ have, even a handful, and it explores until the rewards come in.
 
 ## `ml/brief-picker/linucb.py`
 
-The same as in the [structured bandit](structured-bandit.md#mlfollow-uplinucbpy).
-Copy it into this folder.
+The same as in the [structured bandit](structured-bandit.md#mlfollow-uplinucbpy),
+`replay` included. Copy it into this folder.
 
 ## `ml/brief-picker/train.py`
 
 The encoder is saved with the weights, so the app never downloads it at run time.
+With 50 decisions or more, a fifth are held out and replayed, as in the
+[structured bandit](structured-bandit.md#mlfollow-uptrainpy), to report
+`mean_reward` beside `logged_mean_reward`; the bandit saved is fitted on them all.
 
 ```python
+import random
 import anbaric_ml
 import linucb
 from sentence_transformers import SentenceTransformer
@@ -47,11 +51,20 @@ model_dir = anbaric_ml.model_dir()
 encoder = SentenceTransformer(params.get("encoder", "sentence-transformers/all-MiniLM-L6-v2"))
 encoder.save(f"{model_dir}/encoder")
 
-decisions = list(anbaric_ml.dataset())
-vectors = encoder.encode([record["text"] for record in decisions], normalize_embeddings=True) if decisions else []
-bandit = linucb.fit(((x, record["arm"], record.get("propensity"), record["reward"]) for x, record in zip(vectors, decisions)),
-                    arms, encoder.encode(["dimensions"]).shape[-1], ridge=params.get("ridge", 1.0))
-linucb.save(bandit, model_dir, alpha=params.get("alpha", 1.0), epsilon=params.get("epsilon", 0.1))
+
+def fit(decisions):
+    return linucb.fit(decisions, arms, encoder.encode(["dimensions"]).shape[-1], ridge=params.get("ridge", 1.0))
+
+
+records = list(anbaric_ml.dataset())
+vectors = encoder.encode([record["text"] for record in records], normalize_embeddings=True) if records else []
+decisions = [(x, record["arm"], record.get("propensity"), record["reward"]) for x, record in zip(vectors, records)]
+if len(decisions) >= 50:
+    random.Random(0).shuffle(decisions)
+    held_out = len(decisions) // 5
+    anbaric_ml.report(**linucb.replay(fit(decisions[held_out:]), decisions[:held_out]))
+
+linucb.save(fit(decisions), model_dir, alpha=params.get("alpha", 1.0), epsilon=params.get("epsilon", 0.1))
 ```
 
 ## `ml/brief-picker/predict.py`
@@ -89,7 +102,7 @@ numpy>=1.26
 await ml.train("brief-picker", { dataset: "brief-decisions", instance: "cpu" });
 
 const { arm, propensity, expected } = await ml.infer<{ arm : string, propensity : number, expected : Record<string, number> }>(
-    "brief-picker", { text: `${article.title}\n\n${article.body}` }, { label: "production" });
+    "brief-picker", { text: `${article.title}\n\n${article.body}` });
 ```
 
 Retrain daily so each day's outcomes are learned from. The app needs the `ml`

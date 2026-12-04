@@ -12,8 +12,10 @@ import {StateMachineStore} from "../data-store/StateMachineStore";
 import {AppProxyHandler} from "./handlers/AppProxyHandler";
 import {AppLinkFallbackHandler} from "./handlers/AppLinkFallbackHandler";
 import {AppsHandler} from "./handlers/AppsHandler";
+import {MachineLearningHandler} from "./handlers/MachineLearningHandler";
 import {MyAppsHandler} from "./handlers/MyAppsHandler";
 import {MembersHandler} from "./handlers/auth/MembersHandler";
+import {AppModels} from "../app-management/AppModels";
 import {BillingHandler} from "./handlers/BillingHandler";
 import {CentralBilling} from "../billing/CentralBilling";
 import {AppSettingsStore} from "../data-store/AppSettingsStore";
@@ -105,7 +107,8 @@ class HostingServer {
                 operatorKey? : string,
                 stateMachineStore : StateMachineStore = new InMemoryStateMachineStore(),
                 trafficRecorder? : TrafficRecorder,
-                trafficReport? : TrafficReport) {
+                trafficReport? : TrafficReport,
+                appModels? : AppModels) {
         this.consumerRoute = async (appId, workflowId) => {
             if (appId && buildLayer) {
                 await buildLayer.ensureHydrated();
@@ -178,6 +181,7 @@ class HostingServer {
             publicRouter.registerApi("apps", new AppsHandler(buildLayer, tenant, subdomains, appSettings));
             publicRouter.register("app", appProxy);
             publicRouter.registerApi("reports", new ReportsHandler(trafficReport));
+            if (appModels) publicRouter.registerApi("ml", new MachineLearningHandler(appModels, buildLayer));
 
             // The directory a person who is not a builder sees instead of the
             // console, so it only exists where entitlements decide access.

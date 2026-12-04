@@ -12,6 +12,7 @@ import { SubscribePage } from './SubscribePage'
 import { ChooseTenantPage } from './ChooseTenantPage'
 import { IdentityBar } from './IdentityBar'
 import { ManageAppsPage } from './ManageAppsPage'
+import { MachineLearningPage } from './MachineLearningPage'
 import { ManageKeysPage } from './ManageKeysPage'
 import { PageShell } from './PageShell'
 import { PlatformNav } from './PlatformNav'
@@ -40,6 +41,7 @@ function pageFor(path: string): { title: string; width: string; body: ReactNode 
   if (path === '/manage-keys') return { title: 'Manage keys', width: '30rem', body: <ManageKeysPage /> }
   if (path === '/manage-apps') return { title: 'Manage apps', width: '64rem', body: <ManageAppsPage /> }
   if (path === '/audit') return { title: 'Audit', width: '64rem', body: <AuditPage /> }
+  if (path === '/machine-learning') return { title: 'Machine learning', width: '64rem', body: <MachineLearningPage /> }
   const page = registry().pageAt(path)
   if (page) return { title: page.title, width: '64rem', body: <PluginPage path={path} /> }
   return {

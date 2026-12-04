@@ -3,7 +3,7 @@ import {canInvite, deniesBuild} from "../../auth/TenantRole";
 import {Request} from "../Request";
 import {RequestHandler} from "../RequestHandler";
 
-/* The console's costs page. A builder may see what the tenant is spending;
+/* The console's costs page, and the price list. A builder may see what the tenant is spending;
    only an owner or admin may go and change how it pays. */
 class BillingHandler implements RequestHandler {
 
@@ -11,6 +11,7 @@ class BillingHandler implements RequestHandler {
 
     async handle(request : Request) : Promise<void> {
         if (request.method === "GET" && request.id === "summary") return this.summary(request);
+        if (request.method === "GET" && request.id === "prices") return this.prices(request);
         if (request.method === "GET" && request.id === "invoices" && request.subresource) return this.invoice(request, request.subresource);
         if (request.method === "POST" && request.id === "portal") return this.portal(request);
         if (request.method === "DELETE" && request.id === "account") return this.terminate(request);
@@ -44,6 +45,18 @@ class BillingHandler implements RequestHandler {
             request.reply(200, await this.billing.summary());
         } catch (error) {
             request.reply(502, { error: error instanceof Error ? error.message : "Could not read this tenant's costs" });
+        }
+    }
+
+    // What everything costs here, for the people and agents deciding what to use.
+    private async prices(request : Request) : Promise<void> {
+        if (deniesBuild(request.user?.tenantRole)) {
+            return request.reply(403, { error: "Your role in this tenant cannot see its prices" });
+        }
+        try {
+            request.reply(200, await this.billing.prices());
+        } catch (error) {
+            request.reply(502, { error: error instanceof Error ? error.message : "Could not read this tenant's prices" });
         }
     }
 

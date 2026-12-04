@@ -88,7 +88,12 @@ function PlatformNav({
 
   const items: NavEntry[] = [
     ...pageEntries,
-    ...(mayBuild ? [{ label: 'Manage apps', value: '/manage-apps', icon: <Sym name="deployed_code" /> }] : []),
+    ...(mayBuild
+      ? [
+          { label: 'Manage apps', value: '/manage-apps', icon: <Sym name="deployed_code" /> },
+          { label: 'Machine learning', value: '/machine-learning', icon: <Sym name="model_training" /> },
+        ]
+      : []),
     { label: 'Audit', value: '/audit', icon: <Sym name="history" /> },
     ...appEntries,
   ]

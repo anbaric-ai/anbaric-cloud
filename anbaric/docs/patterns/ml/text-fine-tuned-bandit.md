@@ -35,8 +35,8 @@ borderline articles going out to learn from.
 
 ## `ml/article-picker/linucb.py`
 
-The same as in the [structured bandit](structured-bandit.md#mlfollow-uplinucbpy).
-Copy it into this folder.
+The same as in the [structured bandit](structured-bandit.md#mlfollow-uplinucbpy),
+`replay` included. Copy it into this folder.
 
 ## `ml/article-picker/embed.py`
 
@@ -60,7 +60,13 @@ def embed(tokenizer, encoder, texts, batch_size=32):
 
 ## `ml/article-picker/train.py`
 
+With 50 decisions or more, a fifth are held out and replayed against a head
+fitted on the rest, as in the
+[structured bandit](structured-bandit.md#mlfollow-uptrainpy), to report
+`mean_reward` beside `logged_mean_reward`. The head saved is fitted on them all.
+
 ```python
+import random
 import anbaric_ml
 import linucb
 from datasets import Dataset
@@ -94,11 +100,20 @@ tokenizer.save_pretrained(f"{model_dir}/encoder")
 encoder = AutoModel.from_pretrained(f"{model_dir}/encoder").to(classifier.device)
 encoder.eval()
 
-decisions = [record for record in records if "reward" in record]
-vectors = embed(tokenizer, encoder, [record["text"] for record in decisions]) if decisions else []
-bandit = linucb.fit(((x, record["arm"], record.get("propensity"), record["reward"]) for x, record in zip(vectors, decisions)),
-                    arms, encoder.config.hidden_size, ridge=params.get("ridge", 1.0))
-linucb.save(bandit, model_dir, alpha=params.get("alpha", 0.5), epsilon=params.get("epsilon", 0.05))
+
+def fit(decisions):
+    return linucb.fit(decisions, arms, encoder.config.hidden_size, ridge=params.get("ridge", 1.0))
+
+
+outcomes = [record for record in records if "reward" in record]
+vectors = embed(tokenizer, encoder, [record["text"] for record in outcomes]) if outcomes else []
+decisions = [(x, record["arm"], record.get("propensity"), record["reward"]) for x, record in zip(vectors, outcomes)]
+if len(decisions) >= 50:
+    random.Random(0).shuffle(decisions)
+    held_out = len(decisions) // 5
+    anbaric_ml.report(**linucb.replay(fit(decisions[held_out:]), decisions[:held_out]))
+
+linucb.save(fit(decisions), model_dir, alpha=params.get("alpha", 0.5), epsilon=params.get("epsilon", 0.05))
 ```
 
 ## `ml/article-picker/predict.py`
@@ -141,7 +156,7 @@ numpy>=1.26
 await ml.train("article-picker", { dataset: "articles", instance: "gpu" });
 
 const { arm, propensity, expected } = await ml.infer<{ arm : string, propensity : number, expected : Record<string, number> }>(
-    "article-picker", { text: `${article.title}\n\n${article.body}` }, { label: "production" });
+    "article-picker", { text: `${article.title}\n\n${article.body}` });
 // expected.send is the article's relevance score; arm says whether to send it
 ```
 

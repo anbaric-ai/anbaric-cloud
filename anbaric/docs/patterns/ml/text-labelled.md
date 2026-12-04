@@ -32,11 +32,29 @@ def text_of(article):
 
 ## `ml/relevance/train.py`
 
+A fifth of the articles are held out. Each epoch reports the training `loss`
+and the held-out `val_loss`, which draw the version's curves: a `val_loss` that
+rises while `loss` falls means more epochs are only memorising. At the end, the
+held-out articles are classified and scored with `evaluate`, `relevant` being
+the positive class. With more than two labels, leave out `positive` to average
+over them.
+
 ```python
 import anbaric_ml
 from datasets import Dataset
-from transformers import AutoModelForSequenceClassification, AutoTokenizer, Trainer, TrainingArguments
+from transformers import AutoModelForSequenceClassification, AutoTokenizer, Trainer, TrainerCallback, TrainingArguments
 from text import text_of
+
+
+class ReportEachEpoch(TrainerCallback):
+
+    def on_log(self, args, state, control, logs=None, **kwargs):
+        epoch = round(state.epoch or 0)
+        if "loss" in logs:
+            anbaric_ml.report(step=epoch, loss=logs["loss"])
+        if "eval_loss" in logs:
+            anbaric_ml.report(step=epoch, val_loss=logs["eval_loss"])
+
 
 params = anbaric_ml.hyperparameters()
 base = params.get("baseModel", "distilbert-base-uncased")
@@ -47,7 +65,7 @@ tokenizer = AutoTokenizer.from_pretrained(base)
 data = Dataset.from_dict({
     "text": [text_of(record) for record in records],
     "label": [labels.index(record["label"]) for record in records],
-}).train_test_split(test_size=0.1, seed=0)
+}).train_test_split(test_size=0.2, seed=0)
 data = data.map(lambda batch: tokenizer(batch["text"], truncation=True, max_length=256), batched=True)
 
 model = AutoModelForSequenceClassification.from_pretrained(
@@ -61,15 +79,20 @@ trainer = Trainer(
         learning_rate=params.get("learningRate", 2e-5),
         per_device_train_batch_size=16,
         eval_strategy="epoch",
+        logging_strategy="epoch",
         save_strategy="no",
         report_to=[],
     ),
     train_dataset=data["train"],
     eval_dataset=data["test"],
     processing_class=tokenizer,
+    callbacks=[ReportEachEpoch()],
 )
 trainer.train()
-print(trainer.evaluate())
+
+held_out = trainer.predict(data["test"])
+anbaric_ml.evaluate([labels[index] for index in held_out.label_ids],
+                    [labels[index] for index in held_out.predictions.argmax(-1)], positive="relevant", prefix="val_")
 
 trainer.save_model(anbaric_ml.model_dir())
 tokenizer.save_pretrained(anbaric_ml.model_dir())
@@ -118,7 +141,7 @@ accelerate>=1.0
 ```ts
 await ml.train("relevance", { dataset: "articles", instance: "gpu", hyperparameters: { epochs: 3 } });
 
-const { score } = await ml.infer<{ score : number }>("relevance", article, { label: "production" });
+const { score } = await ml.infer<{ score : number }>("relevance", article);
 ```
 
 With tens of thousands of examples, try `bert-base-uncased` as `baseModel` for

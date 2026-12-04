@@ -14,6 +14,12 @@ class CentralBilling {
         return await response.json() as Record<string, unknown>;
     }
 
+    // Every price and allowance that applies to this tenant.
+    async prices() : Promise<Record<string, unknown>> {
+        const response = await this.call("GET", `/usage/${encodeURIComponent(this.tenantSlug)}/prices`);
+        return await response.json() as Record<string, unknown>;
+    }
+
     // Undefined when this tenant has no such invoice.
     async invoice(id : string) : Promise<Record<string, unknown> | undefined> {
         const response = await this.call("GET", `/usage/${encodeURIComponent(this.tenantSlug)}/invoices/${encodeURIComponent(id)}`, undefined, {}, [404]);
