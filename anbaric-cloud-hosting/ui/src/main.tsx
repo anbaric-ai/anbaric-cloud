@@ -10,6 +10,7 @@ import { GettingStartedPage } from './GettingStartedPage'
 import { AuthorizeCliPage } from './AuthorizeCliPage'
 import { SubscribePage } from './SubscribePage'
 import { ChooseTenantPage } from './ChooseTenantPage'
+import { HelpPage } from './HelpPage'
 import { IdentityBar } from './IdentityBar'
 import { ManageAppsPage } from './ManageAppsPage'
 import { MachineLearningPage } from './MachineLearningPage'
@@ -39,6 +40,7 @@ const isStandalone = (path: string) =>
 
 function pageFor(path: string): { title: string; width: string; body: ReactNode } {
   if (path === '/manage-keys') return { title: 'Manage keys', width: '30rem', body: <ManageKeysPage /> }
+  if (path === '/help') return { title: 'Help', width: '64rem', body: <HelpPage /> }
   if (path === '/manage-apps') return { title: 'Manage apps', width: '64rem', body: <ManageAppsPage /> }
   if (path === '/audit') return { title: 'Audit', width: '64rem', body: <AuditPage /> }
   if (path === '/machine-learning') return { title: 'Machine learning', width: '64rem', body: <MachineLearningPage /> }

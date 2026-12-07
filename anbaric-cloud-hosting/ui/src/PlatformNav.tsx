@@ -22,6 +22,15 @@ function Sym({ name }: { name: string }) {
   )
 }
 
+/* The account menu's order. Pages from plugins it does not name come after
+   these, in the order they were registered, and Sign out is always last. */
+const ACCOUNT_ORDER = ['/costs', '/manage-keys', '/help', '/cookie-preferences']
+
+const accountOrder = (path: string) => {
+  const at = ACCOUNT_ORDER.indexOf(path)
+  return at < 0 ? ACCOUNT_ORDER.length : at
+}
+
 function PlatformNav({
   active,
   navigate,
@@ -108,8 +117,13 @@ function PlatformNav({
         subtitle: user ? [user.tenant, user.tenantRole].filter(Boolean).join(' · ') || undefined : undefined,
         src: user?.picture,
         items: [
-          ...accountPages.map((page) => ({ label: page.title, onSelect: () => navigate(page.path) })),
-          { label: 'Manage keys', onSelect: () => navigate('/manage-keys') },
+          ...[
+            ...accountPages.map((page) => ({ path: page.path, label: page.title })),
+            { path: '/manage-keys', label: 'Manage keys' },
+            { path: '/help', label: 'Help' },
+          ]
+            .sort((left, right) => accountOrder(left.path) - accountOrder(right.path))
+            .map((entry) => ({ label: entry.label, onSelect: () => navigate(entry.path) })),
           { label: 'Sign out', onSelect: () => (window.location.href = '/logout') },
         ],
         action: {
