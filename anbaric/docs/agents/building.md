@@ -208,8 +208,7 @@ Then offer to do it now. The path (same code, platform injects all env), run fro
    until the app is live.
 A redeploy shows `draining` before the swap: the running version finishes the steps it has in hand
 (up to five minutes) so no job is cut off mid-step. Wait it out; it is not an error.
-If the deploy fails, read the build log in `anbaric_app_status` and the app's logs (`anbaric_app_logs`),
-fix the cause and deploy again. Once it is live, tell the user the app's address (from
+Once it is live, tell the user the app's address (from
 `anbaric_app_status`) and that they will find it, its jobs and its audit trail in their Anbaric console.
 
 Prefer the **`anbaric_*` MCP tools** to drive and confirm the cloud. They come from the tenant's own MCP
