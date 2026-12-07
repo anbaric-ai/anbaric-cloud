@@ -63,4 +63,18 @@ describe("KeyRequest", () => {
             .rejects.toThrowError(/Timed out waiting/);
     });
 
+    it("names the tenant in the address the browser opens, and polls without it", async () => {
+        const polled : Array<string> = [];
+        globalThis.fetch = (async (url : string) => {
+            polled.push(url);
+            return { status: 200, json: async () => ({ keyId: "k", clientName: "c", publicKey: "p", privateKey: "q", tenant: "cornwall-insight" }) };
+        }) as unknown as typeof fetch;
+        const request = new KeyRequest("http://platform:8787", "req-9", 1, 1000, "cornwall-insight");
+
+        await request.awaitKey();
+
+        expect(request.authorizeUrl).toBe("http://platform:8787/authorize-cli/req-9?tenant=cornwall-insight");
+        expect(polled).toEqual(["http://platform:8787/authorize-cli/req-9/poll"]);
+    });
+
 });

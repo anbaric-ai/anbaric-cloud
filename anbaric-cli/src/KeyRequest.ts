@@ -12,9 +12,16 @@ class KeyRequest {
     constructor(private platformUrl : string,
                 private requestId : string = randomUUID(),
                 private pollIntervalMs : number = POLL_INTERVAL_MS,
-                private timeoutMs : number = HANDSHAKE_TIMEOUT_MS) {}
+                private timeoutMs : number = HANDSHAKE_TIMEOUT_MS,
+                private tenant? : string) {}
 
+    /* Where the person approves this terminal. A named tenant goes with it, so
+       the key is for that tenant whichever one their browser was last in. */
     get authorizeUrl() : string {
+        return `${this.requestUrl}${this.tenant ? `?tenant=${encodeURIComponent(this.tenant)}` : ""}`;
+    }
+
+    private get requestUrl() : string {
         return `${this.platformUrl}/authorize-cli/${this.requestId}`;
     }
 
@@ -22,7 +29,7 @@ class KeyRequest {
         const deadline = Date.now() + this.timeoutMs;
 
         while (Date.now() < deadline) {
-            const response = await fetch(`${this.authorizeUrl}/poll`);
+            const response = await fetch(`${this.requestUrl}/poll`);
             if (response.status === 200) {
                 const issued = await response.json();
                 return {

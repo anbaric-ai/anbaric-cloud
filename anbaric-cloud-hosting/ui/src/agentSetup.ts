@@ -17,13 +17,36 @@ const NPM_PACKAGES = [
   { name: 'anbaric-extended-services', for: 'Web pages, LLM completions and machine learning for apps in Anbaric Cloud' },
 ]
 
+const tenantOf = (address: string) => address.split('/').pop() || '<your tenant>'
+
+const claudeDesktopPath = (address = ADDRESS_PLACEHOLDER): SetupPath => ({
+  title: 'Claude desktop or claude.ai',
+  lead: 'Connect once and Claude can use Anbaric in chats and in the desktop app’s Code tab.',
+  steps: [
+    {
+      title: 'Add a custom connector',
+      body: 'Go to Settings → Connectors → Add custom connector, name it Anbaric and paste this address as its URL.',
+      command: address,
+    },
+    {
+      title: 'Sign in',
+      body: 'Click Connect. Your browser asks you to sign in and allow it; it then acts with your permissions here.',
+    },
+    {
+      title: 'Start building',
+      body: 'In the Code tab, ask for an app. Claude reads Anbaric’s guidance from the server, builds it, runs it locally and offers to deploy it.',
+      command: 'Build me a CRM on Anbaric',
+    },
+  ],
+})
+
 const claudeCodePath = (address = ADDRESS_PLACEHOLDER): SetupPath => ({
-  title: 'Claude Code',
-  lead: 'Let Claude build and deploy apps for you, in the terminal or the desktop app.',
+  title: 'Claude Code in a terminal',
+  lead: 'Let Claude build and deploy apps for you from the terminal.',
   steps: [
     {
       title: 'Add your Anbaric server',
-      body: 'In a terminal, add this tenant’s MCP server to Claude Code. In the Claude desktop app you can instead go to Settings → Connectors → Add custom connector and paste the address.',
+      body: 'Run this once in a terminal.',
       command: `claude mcp add --transport http --scope user anbaric ${address}`,
     },
     {
@@ -59,14 +82,14 @@ const otherAgentPath = (address = ADDRESS_PLACEHOLDER): SetupPath => ({
   ],
 })
 
-const manualPath: SetupPath = {
+const manualPath = (address = ADDRESS_PLACEHOLDER): SetupPath => ({
   title: 'Manual setup',
   lead: 'Write the app yourself and deploy it from the terminal.',
   steps: [
     {
       title: 'Install the CLI',
-      body: 'It needs Node.js LTS. Then sign in once on this machine, choosing this tenant.',
-      command: 'npm install -g anbaric-cli\nanbaric login',
+      body: 'It needs Node.js LTS. Then sign in to this tenant once on this machine.',
+      command: `npm install -g anbaric-cli\nanbaric login --tenant ${tenantOf(address)}`,
     },
     {
       title: 'Start a project',
@@ -79,7 +102,7 @@ const manualPath: SetupPath = {
       command: 'anbaric app deploy',
     },
   ],
-}
+})
 
-export { AGENTS_GUIDE_URL, claudeCodePath, DOCS_URL, manualPath, NPM_PACKAGES, otherAgentPath }
+export { AGENTS_GUIDE_URL, claudeCodePath, claudeDesktopPath, DOCS_URL, manualPath, NPM_PACKAGES, otherAgentPath }
 export type { SetupPath, SetupStep }

@@ -10,6 +10,9 @@ import { PageShell } from './PageShell'
 import { FOLLOW_NOTHING, signedOut, signInAgain } from './session'
 import { SubscribePage } from './SubscribePage'
 
+// The tenant `anbaric login --tenant` names, which the key is for whichever tenant this browser was last in.
+const namedTenant = () => new URLSearchParams(window.location.search).get('tenant') ?? undefined
+
 function AuthorizeCliPage({ requestId }: { requestId: string }) {
   const [state, setState] = useState<'form' | 'done' | 'failed'>('form')
   const [refusal, setRefusal] = useState<string | undefined>(undefined)
@@ -18,7 +21,8 @@ function AuthorizeCliPage({ requestId }: { requestId: string }) {
   const [gate, setGate] = useState<'loading' | 'authorize' | 'subscribe'>('loading')
 
   useEffect(() => {
-    fetch('/subscribe/status', FOLLOW_NOTHING)
+    const tenant = namedTenant()
+    fetch(tenant ? `/subscribe/status?tenant=${encodeURIComponent(tenant)}` : '/subscribe/status', FOLLOW_NOTHING)
       .then((response) => {
         if (signedOut(response)) return signInAgain()
         return (response.ok ? response.json() : { status: 'active' })
@@ -44,7 +48,7 @@ function AuthorizeCliPage({ requestId }: { requestId: string }) {
     const response = await fetch(`/authorize-cli/${encodeURIComponent(requestId)}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ clientName }),
+      body: JSON.stringify({ clientName, tenant: namedTenant() }),
     })
     if (response.ok) return setState('done')
 

@@ -198,9 +198,9 @@ possible. Explain the concrete wins of the *same code* on the platform:
   console host as the path form.
 
 Then offer to do it now. The path (same code, platform injects all env), run from the project folder:
-1. **`anbaric login`** — once per machine. It opens the browser to sign in and authorize this machine;
-   choose the same tenant the MCP server is connected to (the one `anbaric_whoami` reports), or the
-   deploy lands where these tools can't see it. Someone without a tenant yet signs in,
+1. **`anbaric login --tenant <tenant>`** — once per machine, naming the tenant the MCP server is
+   connected to (the one `anbaric_whoami` reports), so the deploy lands where these tools can see it.
+   It opens the browser to sign in and authorize this machine. Someone without a tenant yet signs in,
    chooses *Build apps* and finishes setting up their environment there first.
 2. `anbaric app configure` — only if needed: `anbaric init` already wrote `.anbaric/app-config.json`
    (name + internalPort); run it to create or change that file.

@@ -50,8 +50,8 @@ well when you ask in your own words.
 ## The CLI, for work on your machine
 
 The agent writes and runs the app on your machine, so it uses the `anbaric`
-command there: `anbaric init` to start a project, and `anbaric login` then
-`anbaric app deploy` to put it in Anbaric Cloud. It needs Node.js and the CLI
+command there: `anbaric init` to start a project, and `anbaric login --tenant <tenant>`
+(the tenant it is connected to) then `anbaric app deploy` to put it in Anbaric Cloud. It needs Node.js and the CLI
 (`npm i -g anbaric-cli`), and installs them if they are missing. See the
 [CLI reference](../api/cli.md) and [Deploying](../features/deploying.md).
 

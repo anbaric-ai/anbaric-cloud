@@ -104,7 +104,7 @@ ask for, so the CLI runs unattended in scripts and CI.
 | --- | --- | --- |
 | `--platform-url <url>` | all | The platform to talk to. Falls back to `ANBARIC_CLOUD_URL`, stored config, then `http://localhost:8787`. |
 | `--environment <local\|staging\|production>` | all + `login` | Shorthand for a platform URL (`local` → localhost:8787). |
-| `--tenant <tenant>` | all | Target tenant. Falls back to `ANBARIC_TENANT`, then stored config. |
+| `--tenant <tenant>` | all | Target tenant. Falls back to `ANBARIC_TENANT`, then stored config. With `login`, the tenant to sign in to, whichever one your browser was last in. |
 | `--name <name>` | `app configure`/`deploy`/`update`, `init` | App name; prompts if omitted (suggested from `package.json`). `init` defaults to the directory name. |
 | `--port <port>` | `app configure`/`deploy`/`update`, `init` | Internal port (1–65535); prompts if omitted. `init` defaults to 3000. |
 | `--force` | `init` | Overwrite template files that already exist. |

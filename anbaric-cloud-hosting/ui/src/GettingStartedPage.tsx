@@ -1,4 +1,4 @@
-import { DOCS_URL, claudeCodePath, manualPath, otherAgentPath } from './agentSetup'
+import { DOCS_URL, claudeCodePath, claudeDesktopPath, manualPath, otherAgentPath } from './agentSetup'
 import { SetupPaths } from './SetupPaths'
 import { useMcpUrl } from './useMcpUrl'
 
@@ -14,11 +14,11 @@ function GettingStartedPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
       <p style={{ margin: 0, maxWidth: '40rem', ...muted }}>
-        Nothing is deployed here yet. Pick whichever path fits how you work; all three land an app on this tenant,
+        Nothing is deployed here yet. Pick whichever path fits how you work; each lands an app on this tenant,
         where it is hosted behind sign-in, audited, and given an address of its own.
       </p>
 
-      <SetupPaths paths={[claudeCodePath(address), otherAgentPath(address), manualPath]} />
+      <SetupPaths paths={[claudeDesktopPath(address), claudeCodePath(address), otherAgentPath(address), manualPath(address)]} />
 
       <p style={{ margin: 0, fontSize: 'var(--text-sm)', ...muted }}>
         The full CLI reference and SDK docs are{' '}

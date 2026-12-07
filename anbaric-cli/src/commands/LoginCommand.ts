@@ -24,7 +24,7 @@ class LoginCommand {
     }
 
     private async authorizeTerminal(platformUrl : string, flags : CliFlags) : Promise<number> {
-        const request = new KeyRequest(platformUrl);
+        const request = new KeyRequest(platformUrl, undefined, undefined, undefined, flags.tenant);
 
         console.log(`\nOpening your browser to authorize this terminal. If nothing opens, visit:\n  ${bold(request.authorizeUrl)}\n`);
         openBrowser(request.authorizeUrl);

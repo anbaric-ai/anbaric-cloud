@@ -65,7 +65,7 @@ ${dim("  nearest package.json above the working directory, named by its .anbaric
 ${bold("Options")} ${dim("(every interactive prompt has a flag, for scripts and agents)")}
   -h, --help                                    show this help
   --platform-url <url>                          platform to talk to ${dim("(login sets the default)")}
-  --tenant <tenant>                             tenant to route to ${dim("(login learns it from your session)")}
+  --tenant <tenant>                             the tenant to use ${dim("(login signs in to it, when you belong to more than one)")}
   --environment <local|staging|production>      pick the platform without the interactive picker
   --yes                                         app deploy/tear-down/set: don't prompt before replacing, removing or changing what you pay
   --size <small|large|ml|ml_xl>                 app set, app deploy: the instance size (ml and ml_xl are for apps that run ML models)

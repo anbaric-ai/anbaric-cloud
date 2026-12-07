@@ -1,7 +1,7 @@
 import { Section } from '@anbaric/design-system/components/Section'
 import { Table } from '@anbaric/design-system/components/Table'
 
-import { AGENTS_GUIDE_URL, DOCS_URL, NPM_PACKAGES, claudeCodePath, manualPath, otherAgentPath } from './agentSetup'
+import { AGENTS_GUIDE_URL, DOCS_URL, NPM_PACKAGES, claudeCodePath, claudeDesktopPath, manualPath, otherAgentPath } from './agentSetup'
 import { ConnectAnAgent } from './ConnectAnAgent'
 import { SetupPaths } from './SetupPaths'
 import { useMcpUrl } from './useMcpUrl'
@@ -20,7 +20,7 @@ function HelpPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xl)' }}>
       <ConnectAnAgent />
 
-      <SetupPaths paths={[claudeCodePath(address), otherAgentPath(address), manualPath]} />
+      <SetupPaths paths={[claudeDesktopPath(address), claudeCodePath(address), otherAgentPath(address), manualPath(address)]} />
 
       <Section title="Documentation">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
