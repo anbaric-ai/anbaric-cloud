@@ -33,6 +33,22 @@ describe("SessionSigner", () => {
         expect(tenant?.id).toBe("acme");
     });
 
+    it("carries the user's name and given name through the session", () => {
+        const user = new User("ada", [], [], "Augusta Ada King", undefined, "ada@example.com", undefined, "Ada");
+
+        const [verified] = signer.verify(signer.mint(user))!;
+
+        expect(verified.name).toBe("Augusta Ada King");
+        expect(verified.givenName).toBe("Ada");
+        expect(verified.email).toBe("ada@example.com");
+    });
+
+    it("verifies a session minted without a given name", () => {
+        const [verified] = signer.verify(signer.mint(new User("ada", [], [], "Ada Lovelace")))!;
+
+        expect(verified.givenName).toBeUndefined();
+    });
+
     it("rejects a tampered payload or signature", () => {
         const [payload, signature] = signer.mint(new User("ada")).split(".");
         const forged = Buffer.from(JSON.stringify({ sub: "mallory", roles: [], exp: 9_999_999_999 })).toString("base64url");

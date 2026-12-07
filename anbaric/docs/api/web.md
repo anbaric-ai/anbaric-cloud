@@ -70,10 +70,13 @@ Content-Type: application/json
 
 ```jsonc
 // 200 OK
-{ "id": "user-123", "roles": ["admin"], "tenant": "acme" }
+{ "id": "user-123", "roles": ["admin"], "tenant": "acme", "name": "Ada Lovelace", "firstName": "Ada" }
 // 401 — invalid or expired
 { "error": "Invalid or expired session" }
 ```
+
+`name` and `firstName` are omitted when the sign-in gave no name; they are for
+display and are never recorded in audits.
 
 You normally never call this directly — `Human.fromSession(request)` does.
 

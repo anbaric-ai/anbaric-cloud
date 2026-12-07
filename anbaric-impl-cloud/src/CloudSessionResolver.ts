@@ -11,7 +11,7 @@ class CloudSessionResolver implements SessionResolver {
     async resolve(sessionToken : string) : Promise<ResolvedSession | undefined> {
         try {
             const result = await this.client.request("POST", "/sessions/resolve", { session: sessionToken });
-            return { id: result.id, roles: result.roles ?? [], tenant: result.tenant };
+            return { id: result.id, roles: result.roles ?? [], tenant: result.tenant, name: result.name, firstName: result.firstName };
         } catch {
             return undefined;
         }

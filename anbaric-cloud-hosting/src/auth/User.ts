@@ -14,9 +14,11 @@ class User {
     // from `roles`, which are the identity provider's and are what an app's own
     // authorization matches on - a platform capability is not a domain role.
     tenantRole? : TenantRole;
+    readonly givenName? : string;
 
     constructor(id : string, roles : Array<Role> = [], keyPairs : Array<KeyPair> = [],
-                name? : string, picture? : string, email? : string, tenantRole? : TenantRole) {
+                name? : string, picture? : string, email? : string, tenantRole? : TenantRole,
+                givenName? : string) {
         this.id = id;
         this.roles = roles;
         this.keyPairs = keyPairs;
@@ -24,6 +26,7 @@ class User {
         this.picture = picture;
         this.email = email;
         this.tenantRole = tenantRole;
+        this.givenName = givenName;
     }
 
     hasRole(role : Role) : boolean {

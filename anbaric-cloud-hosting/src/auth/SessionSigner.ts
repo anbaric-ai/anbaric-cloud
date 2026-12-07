@@ -50,6 +50,7 @@ class SessionSigner {
             picture: user.picture,
             email: user.email,
             tenantRole: user.tenantRole,
+            givenName: user.givenName,
             exp: nowSeconds() + this.ttlSeconds,
         };
         const payload = base64url(JSON.stringify(claims));
@@ -62,7 +63,7 @@ class SessionSigner {
         const [payload, signature] = token.split(".");
         if (!payload || !signature || !this.signatureMatches(payload, signature)) return undefined;
 
-        let claims : { sub? : unknown, tenant? : unknown, roles? : unknown, name? : unknown, picture? : unknown, email? : unknown, tenantRole? : unknown, exp? : unknown };
+        let claims : { sub? : unknown, tenant? : unknown, roles? : unknown, name? : unknown, picture? : unknown, email? : unknown, tenantRole? : unknown, givenName? : unknown, exp? : unknown };
         try {
             claims = JSON.parse(Buffer.from(payload, "base64url").toString());
         } catch {
@@ -78,7 +79,8 @@ class SessionSigner {
         const picture = typeof claims.picture === "string" ? claims.picture : undefined;
         const email = typeof claims.email === "string" ? claims.email : undefined;
         const tenantRole = isTenantRole(claims.tenantRole) ? claims.tenantRole as TenantRole : undefined;
-        return [new User(claims.sub, roles, [], name, picture, email, tenantRole), tenant];
+        const givenName = typeof claims.givenName === "string" ? claims.givenName : undefined;
+        return [new User(claims.sub, roles, [], name, picture, email, tenantRole, givenName), tenant];
     }
 
     // Sets (or, for a still-valid session, refreshes) the session cookie.

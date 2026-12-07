@@ -36,7 +36,11 @@ Work performed by a person.
 ```ts
 class Human implements Actor
 // type = "HUMAN"
-constructor(id : string, roles : Array<string> | string)     // roles required
+constructor(id : string, roles : Array<string> | string,     // roles required
+            names? : { name? : string, firstName? : string })
+
+readonly name? : string        // full name, for display
+readonly firstName? : string   // first name, for display
 
 static async fromSession(
     source : string | IncomingMessage,
@@ -46,7 +50,7 @@ static async fromSession(
 
 `fromSession` accepts either the `anbaric_session` **token string** or a Node
 `IncomingMessage` (it reads the cookie). It resolves the session against the
-platform and returns a `Human` with the resolved id and roles, or throws
+platform and returns a `Human` with the resolved id, roles and names, or throws
 `Could not resolve the session` if the token is missing/invalid/expired. See
 [Web APIs](web.md#sessions) for the endpoint it uses.
 
@@ -54,7 +58,13 @@ platform and returns a `Human` with the resolved id and roles, or throws
 new Human("ada", "admin");
 new Human("ada", ["admin", "finance"]);
 const user = await Human.fromSession(request);
+user.firstName   // "Ada", or undefined when the sign-in gave none
 ```
+
+`firstName` is the given name from the sign-in, or else the first word of the
+full name; it is undefined when there is no name, or when the name is only an
+email address. Names are for display only: they are never recorded in audits or
+on jobs, and a `Human` serializes to its `type`, `id` and `roles` alone.
 
 ### `SystemActor`
 

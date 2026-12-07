@@ -1,4 +1,5 @@
 import {SessionSigner} from "../../../auth/SessionSigner";
+import {firstNameOf} from "../../../auth/firstNameOf";
 import {Request} from "../../Request";
 import {RequestHandler} from "../../RequestHandler";
 
@@ -27,6 +28,8 @@ class SessionsHandler implements RequestHandler {
             id: user.id,
             roles: user.roles.map(role => role.id),
             tenant: tenant?.id,
+            name: user.name,
+            firstName: firstNameOf(user.givenName, user.name),
         });
     }
 

@@ -1,16 +1,8 @@
 import {existsSync, readFileSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
-import {fileURLToPath} from "node:url";
+import {cliVersion} from "./cliVersion";
 
 const readManifest = (path : string) : any => JSON.parse(readFileSync(path, "utf8"));
-
-const ownVersion = () : string | undefined => {
-    try {
-        return readManifest(fileURLToPath(new URL("../package.json", import.meta.url))).version;
-    } catch {
-        return undefined;
-    }
-};
 
 const nearestManifest = (start : string) : any | undefined => {
     let dir = resolve(start);
@@ -48,7 +40,7 @@ const minorOf = (version : string) : string | undefined => /(\d+\.\d+)\./.exec(v
    unreadable manifest, or a non-semver range (file:, workspace:), means no
    warning. Compared on major.minor so patch drift within a range is quiet. */
 const versionSkewWarning = (start : string = process.cwd()) : string | undefined => {
-    const own = ownVersion();
+    const own = cliVersion();
     if (! own) return undefined;
 
     const manifest = nearestManifest(start);

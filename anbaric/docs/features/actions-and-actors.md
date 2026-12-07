@@ -136,7 +136,8 @@ await machine.updateJob(jobId, new Map([["approved", true]]), actor);
 
 `Human.fromSession` also accepts the session token string directly. It resolves
 the session against the platform and throws if the token is missing or invalid.
-See [Serving a web UI](serving-a-web-ui.md).
+The `Human` also carries the person's `name` and `firstName` for display (either
+may be undefined); audits never record them. See [Serving a web UI](serving-a-web-ui.md).
 
 ## Next
 

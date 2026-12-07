@@ -10,6 +10,12 @@ npm install -g anbaric-cli
 After a one-time `anbaric login`, the `app` commands run from anywhere inside a
 project — they walk up to the nearest `package.json`.
 
+## Starting an app
+
+| Command | Purpose |
+| --- | --- |
+| `anbaric init [directory]` | Create a new app from the starter template in `directory` (default: the current one): `package.json`, `tsconfig.json`, `.anbaric/app-config.json`, and a server and state machine in `src/`. The app is named after the directory unless `--name` is given, listens on `--port` (default 3000), and depends on the `anbaric` release matching the CLI. Writes nothing if any of those files already exist, unless `--force`. Then `npm install`, `npm start`, and `anbaric app deploy`. |
+
 ## Authentication
 
 | Command | Purpose |
@@ -99,8 +105,9 @@ ask for, so the CLI runs unattended in scripts and CI.
 | `--platform-url <url>` | all | The platform to talk to. Falls back to `ANBARIC_CLOUD_URL`, stored config, then `http://localhost:8787`. |
 | `--environment <local\|staging\|production>` | all + `login` | Shorthand for a platform URL (`local` → localhost:8787). |
 | `--tenant <tenant>` | all | Target tenant. Falls back to `ANBARIC_TENANT`, then stored config. |
-| `--name <name>` | `app configure`/`deploy`/`update` | App name; prompts if omitted (suggested from `package.json`). |
-| `--port <port>` | `app configure`/`deploy`/`update` | Internal port (1–65535); prompts if omitted. |
+| `--name <name>` | `app configure`/`deploy`/`update`, `init` | App name; prompts if omitted (suggested from `package.json`). `init` defaults to the directory name. |
+| `--port <port>` | `app configure`/`deploy`/`update`, `init` | Internal port (1–65535); prompts if omitted. `init` defaults to 3000. |
+| `--force` | `init` | Overwrite template files that already exist. |
 | `--yes` | `app deploy`, `app tear-down`, `app set`, `jobs kill-old` | Skip confirmation. (`app update` implies it.) |
 | `--size <small\|large\|ml\|ml_xl>` | `app set`, `app deploy` | The instance size. |
 | `--subdomain <label>` | `app set` | The app's address. |

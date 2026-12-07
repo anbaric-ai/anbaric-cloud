@@ -36,6 +36,11 @@ What the framework gives you, one capability at a time.
 - [The admin console and widgets](features/admin-console-and-widgets.md) — dashboards and plugins
 - [Deploying](features/deploying.md) — from laptop to Anbaric Cloud
 
+## Building with an AI agent
+
+- [Building with an AI agent](agents/README.md) — connect Claude or any MCP agent to your tenant
+  - [Building apps on Anbaric](agents/building.md) — the guide the agent follows
+
 ## Anbaric Extended Services
 
 Only available to apps hosted in Anbaric Cloud.

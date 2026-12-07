@@ -115,6 +115,16 @@ It throws if there's no valid session — wrap it and fall back to a login redir
 (remember the prefix caveat above). See [Actions and
 actors](actions-and-actors.md#identifying-the-logged-in-person).
 
+To greet them, use the first name the session carries:
+
+```ts
+const human = await Human.fromSession(request);
+human.firstName   // "Ada", or undefined when the sign-in gave none
+```
+
+`human.name` is the full name. Names are for display only — they are never
+recorded in audits or on jobs, which name the person by id.
+
 Sessions are long-lived (30 days, sliding), so users rarely re-authenticate
 mid-session. If one does lapse, a form **POST** returns a `401` rather than a
 login redirect — that's deliberate, so the submission fails cleanly instead of

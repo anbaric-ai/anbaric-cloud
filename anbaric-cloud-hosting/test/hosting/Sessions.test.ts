@@ -53,6 +53,29 @@ describe("session resolution through the internal endpoint", () => {
         expect(await resolver.resolve(token)).toEqual({ id: "ada", roles: ["admin", "reviewer"], tenant: "acme" });
     });
 
+    it("resolves the user's name and the first name derived from their given name", async () => {
+        const resolver = await bootAndResolver();
+        const user = new User("ada", [], [], "Augusta Ada King", undefined, undefined, undefined, "Ada");
+        const token = new SessionSigner(SECRET).mint(user, new Tenant("acme"));
+
+        expect(await resolver.resolve(token)).toEqual({ id: "ada", roles: [], tenant: "acme", name: "Augusta Ada King", firstName: "Ada" });
+    });
+
+    it("derives the first name from the full name when no given name was signed in with", async () => {
+        const resolver = await bootAndResolver();
+        const token = new SessionSigner(SECRET).mint(new User("ada", [], [], "Ada Lovelace"));
+
+        expect((await resolver.resolve(token))?.firstName).toBe("Ada");
+    });
+
+    it("resolves no first name when the name is an email address", async () => {
+        const resolver = await bootAndResolver();
+        const session = await resolver.resolve(new SessionSigner(SECRET).mint(new User("ada", [], [], "ada@example.com")));
+
+        expect(session?.name).toBe("ada@example.com");
+        expect(session?.firstName).toBeUndefined();
+    });
+
     it("returns undefined for a tampered or unknown token", async () => {
         const resolver = await bootAndResolver();
 

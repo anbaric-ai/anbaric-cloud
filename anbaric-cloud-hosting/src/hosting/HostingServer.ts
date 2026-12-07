@@ -12,6 +12,10 @@ import {StateMachineStore} from "../data-store/StateMachineStore";
 import {AppProxyHandler} from "./handlers/AppProxyHandler";
 import {AppLinkFallbackHandler} from "./handlers/AppLinkFallbackHandler";
 import {AppsHandler} from "./handlers/AppsHandler";
+import {McpAddress} from "../mcp/McpAddress";
+import {McpHandler} from "../mcp/McpHandler";
+import {OAuthServer} from "../mcp/OAuthServer";
+import {WellKnownHandler} from "../mcp/WellKnownHandler";
 import {MachineLearningHandler} from "./handlers/MachineLearningHandler";
 import {MyAppsHandler} from "./handlers/MyAppsHandler";
 import {MembersHandler} from "./handlers/auth/MembersHandler";
@@ -81,6 +85,8 @@ class HostingServer {
     /* A message the app turned away is taken off the queue and its job
        cancelled, since the app has no machine that will ever run it. */
     readonly rejectedMessage : RejectedMessage;
+
+    private publicPort = 0;
 
     constructor(persistence : JobPersistence, queue : RemoteQueue,
                 registry : ConsumerRegistry = new ConsumerRegistry(),
@@ -212,7 +218,22 @@ class HostingServer {
         // The favicon is requested by the browser before anyone has signed in,
         // and by deployed apps' pages, so gating it behind a session would send
         // an icon request to the login flow and leave every page iconless.
+        const mcpAddress = new McpAddress(() => process.env.ANBARIC_PLATFORM_PUBLIC_URL || `http://localhost:${this.publicPort}`, tenant);
+        const oauth = new OAuthServer(mcpAddress, undefined, memberships);
+        const mcp = new McpHandler(mcpAddress, () => `http://127.0.0.1:${this.publicPort}`, oauth, undefined, memberships);
+        publicRouter.register("mcp", mcp);
+        publicRouter.register(".well-known", new WellKnownHandler(mcp, oauth));
+
+        /* An agent's MCP client signs in through the OAuth beside the server,
+           and proves itself to the server with the token it got, so neither
+           goes through the browser login - except the consent page, which is
+           where the person signs in and says yes. */
+        const forAgents = (request : Request) =>
+            request.url.pathname.startsWith("/.well-known/") ||
+            (request.url.pathname.startsWith("/mcp/") && ! request.url.pathname.endsWith("/oauth/authorize"));
+
         const openRequests = (request : Request) =>
+            forAgents(request) ||
             request.url.pathname === "/ping" ||
             request.url.pathname === "/favicon.ico" ||
             (request.method === "GET" && CLI_KEY_POLL.test(request.url.pathname));
@@ -247,8 +268,9 @@ class HostingServer {
         this.internalServer = new Server(internalRouter);
     }
 
-    listen(port : number, host? : string) : Promise<number> {
-        return this.publicServer.listen(port, host);
+    async listen(port : number, host? : string) : Promise<number> {
+        this.publicPort = await this.publicServer.listen(port, host);
+        return this.publicPort;
     }
 
     listenInternal(port : number, host? : string) : Promise<number> {

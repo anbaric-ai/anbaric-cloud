@@ -1,6 +1,6 @@
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
-import {AppConfig, isValidAppName} from "./AppConfig";
+import {AppConfig, toAppName} from "./AppConfig";
 import {findAppRoot} from "./findAppRoot";
 
 /* Which app a command is about. Naming it explicitly always wins; otherwise it
@@ -34,8 +34,7 @@ const nameFromPackage = async (appRoot : string) : Promise<string | undefined> =
 
     if (typeof manifest?.name !== "string") return undefined;
 
-    const sanitized = manifest.name.toLowerCase().replace(/[^a-z0-9_-]/g, "-");
-    return isValidAppName(sanitized) ? sanitized : undefined;
+    return toAppName(manifest.name);
 };
 
 export { resolveAppName };

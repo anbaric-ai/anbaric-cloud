@@ -10,6 +10,11 @@ const APP_NAME_PATTERN = /^[a-z0-9_-]+$/;
 
 const isValidAppName = (name : string) : boolean => APP_NAME_PATTERN.test(name);
 
+const toAppName = (text : string) : string | undefined => {
+    const sanitized = text.toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+    return isValidAppName(sanitized) ? sanitized : undefined;
+};
+
 const configPath = (appDir : string) => join(appDir, ".anbaric", "app-config.json");
 
 const AppConfig = {
@@ -48,8 +53,7 @@ const AppConfig = {
     async suggestedName(appDir : string) : Promise<string> {
         try {
             const manifest = JSON.parse(await readFile(join(appDir, "package.json"), "utf8"));
-            const sanitized = String(manifest.name).toLowerCase().replace(/[^a-z0-9_-]/g, "-");
-            return isValidAppName(sanitized) ? sanitized : "app";
+            return toAppName(String(manifest.name)) ?? "app";
         } catch {
             return "app";
         }
@@ -57,5 +61,5 @@ const AppConfig = {
 
 };
 
-export { AppConfig, isValidAppName };
+export { AppConfig, isValidAppName, toAppName };
 export type { AppConfigValues };

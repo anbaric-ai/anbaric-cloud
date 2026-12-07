@@ -1,9 +1,12 @@
-/* The identity behind a platform session token, as resolved by the platform. */
+/* The identity behind a platform session token, as resolved by the platform.
+   The names are for display only, and are absent when the sign-in gave none. */
 type ResolvedSession = {
 
     id : string,
     roles : Array<string>,
     tenant? : string,
+    name? : string,
+    firstName? : string,
 
 };
 

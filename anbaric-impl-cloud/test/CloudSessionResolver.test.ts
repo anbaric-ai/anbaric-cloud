@@ -35,6 +35,18 @@ describe("CloudSessionResolver", () => {
         expect(session).toEqual({ id: "ada", roles: ["admin"], tenant: "acme" });
     });
 
+    it("passes through the user's name and first name", async () => {
+        const baseUrl = await start((_request, response) => {
+            response.writeHead(200, { "content-type": "application/json" });
+            response.end(JSON.stringify({ id: "ada", roles: [], name: "Augusta Ada King", firstName: "Ada" }));
+        });
+
+        const session = await new CloudSessionResolver(new CloudApiClient(baseUrl)).resolve("tok");
+
+        expect(session?.name).toBe("Augusta Ada King");
+        expect(session?.firstName).toBe("Ada");
+    });
+
     it("returns undefined when the platform rejects the token", async () => {
         const baseUrl = await start((_request, response) => {
             response.writeHead(401, { "content-type": "application/json" });

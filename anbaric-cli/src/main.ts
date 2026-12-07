@@ -18,6 +18,7 @@ import {JobKillCommand} from "./commands/JobKillCommand";
 import {JobKillOldCommand} from "./commands/JobKillOldCommand";
 import {JobSetStateCommand} from "./commands/JobSetStateCommand";
 import {JobUpdateCommand} from "./commands/JobUpdateCommand";
+import {InitCommand} from "./commands/InitCommand";
 import {LoginCommand} from "./commands/LoginCommand";
 import {RegenerateDocsCommand} from "./commands/RegenerateDocsCommand";
 import {LogoutCommand} from "./commands/LogoutCommand";
@@ -32,6 +33,7 @@ const usage = () => {
     console.log(`${bold("anbaric")} — the Anbaric platform CLI
 
 ${bold("Usage")}
+  anbaric init [directory]                      create a new app from the starter template (--name, --port, --force)
   anbaric login                                 configure platform URL and authorize this terminal
   anbaric logout                                revoke this terminal's key and remove it
   anbaric apps                                  list deployed apps
@@ -70,8 +72,9 @@ ${bold("Options")} ${dim("(every interactive prompt has a flag, for scripts and 
   --subdomain <label>                           app set: the app's address
   --zero-downtime <on|off>                      app set: bring a new version up beside the old one on deploy
   --public <on|off>                             app set: let anyone open the app without signing in
-  --name <name>                                 app configure: app name, skipping the prompt
-  --port <port>                                 app configure: internal port, skipping the prompt
+  --name <name>                                 app configure, init: app name, skipping the prompt (init: defaults to the directory name)
+  --port <port>                                 app configure, init: internal port, skipping the prompt (init: defaults to 3000)
+  --force                                       init: overwrite files that already exist
   --state <state>                               jobs list: only jobs in this state
   --status <status>                             jobs list: only jobs with this status (active, "Awaiting input", Failed)
   --app <app>                                   jobs list: only jobs belonging to this app; secrets: the app to manage
@@ -102,6 +105,7 @@ const parse = () => {
                 "page": { type: "string" },
                 "page-size": { type: "string" },
                 "oldest": { type: "boolean" },
+                "force": { type: "boolean" },
             },
             allowPositionals: true,
         });
@@ -268,6 +272,12 @@ const runSecretsCommand = async (args : Array<string>) : Promise<number> => {
 
 try {
     switch (command) {
+        case "init":
+            process.exit(await new InitCommand({
+                name: values.name,
+                port: values.port === undefined ? undefined : Number(values.port),
+                force: values.force ?? false,
+            }).run(commandArgs[0]));
         case "login":
             process.exit(await new LoginCommand().run(flags, values.environment));
         case "logout":
