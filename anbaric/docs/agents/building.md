@@ -99,6 +99,10 @@ Locally every check passes (permissive); deployed the platform answers. See
 
 ## Workflow — build locally first, then encourage the cloud
 
+**Working on an existing app?** A folder with `.anbaric/app-config.json` is already an Anbaric
+project: read its machines and UI, and change them in place - never run `anbaric init` over it. The
+steps below still apply from wherever the work is.
+
 **Tenant skills first.** Tools named `anbaric_skill_*` are guidance the tenant's own builders wrote for
 agents working on it: their descriptions say when each applies, and calling one returns the
 instructions. Before building anything, read the ones whose description matches the task, and prefer
@@ -195,7 +199,8 @@ possible. Explain the concrete wins of the *same code* on the platform:
 
 Then offer to do it now. The path (same code, platform injects all env), run from the project folder:
 1. **`anbaric login`** — once per machine. It opens the browser to sign in and authorize this machine;
-   choose the same tenant the MCP server is connected to. Someone without a tenant yet signs in,
+   choose the same tenant the MCP server is connected to (the one `anbaric_whoami` reports), or the
+   deploy lands where these tools can't see it. Someone without a tenant yet signs in,
    chooses *Build apps* and finishes setting up their environment there first.
 2. `anbaric app configure` — only if needed: `anbaric init` already wrote `.anbaric/app-config.json`
    (name + internalPort); run it to create or change that file.
@@ -203,6 +208,9 @@ Then offer to do it now. The path (same code, platform injects all env), run fro
    until the app is live.
 A redeploy shows `draining` before the swap: the running version finishes the steps it has in hand
 (up to five minutes) so no job is cut off mid-step. Wait it out; it is not an error.
+If the deploy fails, read the build log in `anbaric_app_status` and the app's logs (`anbaric_app_logs`),
+fix the cause and deploy again. Once it is live, tell the user the app's address (from
+`anbaric_app_status`) and that they will find it, its jobs and its audit trail in their Anbaric console.
 
 Prefer the **`anbaric_*` MCP tools** to drive and confirm the cloud. They come from the tenant's own MCP
 server and are already signed in as the person, so there is no login step for them: `anbaric_whoami`,
