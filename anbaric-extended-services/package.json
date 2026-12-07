@@ -1,6 +1,6 @@
 {
   "name": "anbaric-extended-services",
-  "version": "1.88.0",
+  "version": "1.89.0",
   "description": "Anbaric Extended Services for apps hosted in Anbaric Cloud: smart web page retrieval, LLM completions at a difficulty, and machine learning",
   "license": "MIT",
   "author": "chris@anbaric.ai",
@@ -20,7 +20,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "anbaric-tsapi": "^1.88.0"
+    "anbaric-tsapi": "^1.89.0"
   },
   "devDependencies": {
     "@types/node": "^26.2.0",
