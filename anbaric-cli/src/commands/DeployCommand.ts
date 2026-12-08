@@ -6,6 +6,7 @@ import {AppConfig, AppConfigValues} from "../AppConfig";
 import {AppSettings, AppSize, SIZE_NAMES} from "../AppSettings";
 import {PlatformClient} from "../PlatformClient";
 import {bold, check, cross, dim, red} from "../ui/Ansi";
+import {repositoryOf} from "../repositoryOf";
 import {confirm} from "../ui/Prompt";
 import {Spinner} from "../ui/Spinner";
 import {ConfigureCommand} from "./ConfigureCommand";
@@ -43,8 +44,11 @@ class DeployCommand {
         const tarball = await this.pack(appDir);
 
         spinner.update("uploading bundle");
-        await this.client.postBinary(
-            `/apps/${encodeURIComponent(config.name)}/deploy?port=${config.internalPort}`, tarball, "application/gzip");
+        const repository = await repositoryOf(appDir);
+        const accepted = await this.client.postBinary(
+            `/apps/${encodeURIComponent(config.name)}/deploy?port=${config.internalPort}${repository ? `&repository=${encodeURIComponent(repository)}` : ""}`,
+            tarball, "application/gzip") as { repositoryRefused? : string } | undefined;
+        if (accepted?.repositoryRefused) console.log(dim(`  package.json's repository was not recorded: ${accepted.repositoryRefused}`));
 
         spinner.update("building");
         const outcome = await this.awaitLive(config.name, spinner);

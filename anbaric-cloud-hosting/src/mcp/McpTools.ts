@@ -138,7 +138,8 @@ const mcpTools = (api : PlatformApi, docs : PlatformDocs) : Array<McpTool> => [
     },
     {
         name: "anbaric_apps",
-        description: "List the apps deployed to the tenant, with their status and port.",
+        description: "List the apps deployed to the tenant: each one's status, address and, where its builder recorded one, the git repository its source lives in. "
+            + "Call this first in a session, so a request about an existing app works on that app - from its repository, cloned if it is not on this machine - rather than starting a new one.",
         inputSchema: noInput,
         run: () => api.get("/apps"),
     },
@@ -161,14 +162,14 @@ const mcpTools = (api : PlatformApi, docs : PlatformDocs) : Array<McpTool> => [
     },
     {
         name: "anbaric_app_settings",
-        description: "Read an app's settings - its instance size (small, large, ml, ml_xl), address, and whether it has zero-downtime deploys and is public. "
+        description: "Read an app's settings - its instance size (small, large, ml, ml_xl), address, git repository, and whether it has zero-downtime deploys and is public. "
             + "Read this, and anbaric_price_list for what each option costs, before suggesting a change.",
         inputSchema: object({ name: { type: "string", description: "The app name" } }, ["name"]),
         run: async (args) => {
             const app = await api.get(`/apps/${encodeURIComponent(args.name)}`) as Record<string, any>;
             return {
                 name: app.appName ?? args.name, size: app.size, sizeName: SIZE_NAMES[app.size] ?? app.size,
-                subdomain: app.subdomain, url: app.url, zeroDowntime: app.zeroDowntime, public: app.public,
+                subdomain: app.subdomain, url: app.url, zeroDowntime: app.zeroDowntime, public: app.public, repository: app.repository,
             };
         },
     },
@@ -185,7 +186,7 @@ const mcpTools = (api : PlatformApi, docs : PlatformDocs) : Array<McpTool> => [
     },
     {
         name: "anbaric_app_configure",
-        description: "Change an app's settings: its instance size, its address (subdomain), zero-downtime deploys and public access. "
+        description: "Change an app's settings: its instance size, its address (subdomain), zero-downtime deploys, public access and its git repository. "
             + "Size, zero-downtime and public CHANGE WHAT THE TENANT PAYS: before calling this, tell the user the monthly price from anbaric_price_list and get their agreement. "
             + "Public opens the app to anyone with its address, without signing in - only on the user's explicit say-so. "
             + "Sizes: small suits most apps; large has faster compute and twice the memory; ml (ML Optimized) and ml_xl (ML Optimized XL) are for apps that run machine learning models, "
@@ -196,9 +197,11 @@ const mcpTools = (api : PlatformApi, docs : PlatformDocs) : Array<McpTool> => [
             subdomain: { type: "string", description: "The app's address" },
             zeroDowntime: { type: "boolean", description: "Bring a new version up beside the old one on deploy" },
             public: { type: "boolean", description: "Let anyone with the address open the app without signing in" },
+            repository: { type: "string", description: "The git URL the app's source lives in, or an empty string to clear it. Free. A deploy records it from package.json's \"repository\" anyway." },
         }, ["name"]),
         run: async (args) => {
             const path = `/apps/${encodeURIComponent(args.name)}`;
+            if (args.repository !== undefined) await api.put(`${path}/repository`, { repository: args.repository || null });
             if (args.subdomain !== undefined) await api.put(`${path}/subdomain`, { subdomain: args.subdomain });
             if (args.zeroDowntime !== undefined) await api.put(`${path}/zero-downtime`, { on: args.zeroDowntime });
             if (args.public !== undefined) await api.put(`${path}/public`, { on: args.public });

@@ -24,7 +24,7 @@ class AppSettingsCommand {
 
     async set(appName : string, change : AppSettingsChange) : Promise<number> {
         if (Object.values(change).every(value => value === undefined)) {
-            console.error("Nothing to change: pass --size, --subdomain, --zero-downtime or --public");
+            console.error("Nothing to change: pass --size, --subdomain, --zero-downtime, --public or --repository");
             return 1;
         }
 
@@ -68,6 +68,7 @@ class AppSettingsCommand {
         console.log(`  address        ${app.url ?? app.subdomain ?? dim("none")}`);
         console.log(`  zero-downtime  ${onOff(app.zeroDowntime)}${app.zeroDowntime ? price("zeroDowntime") : ""}`);
         console.log(`  public         ${onOff(app.public)}${app.public ? price("public") : ""}`);
+        console.log(`  repository     ${app.repository ?? dim("none")}`);
     }
 
 }

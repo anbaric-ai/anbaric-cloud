@@ -343,6 +343,11 @@ const PLATFORM_MIGRATIONS : Array<Migration> = [
         "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS scheduled_for TIMESTAMPTZ",
     ),
 
+    // Where an app's source lives, when its builder has said.
+    statements("014-app-repository",
+        "ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS repository TEXT",
+    ),
+
 ];
 
 export { PLATFORM_MIGRATIONS };

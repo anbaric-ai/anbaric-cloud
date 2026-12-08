@@ -6,6 +6,7 @@ import {appAddress} from "../../app-management/appAddress";
 import {redactEmails} from "../../app-management/redactEmails";
 import {RequestHandler} from "../RequestHandler";
 import {Subdomains} from "../../subdomains/Subdomains";
+import {gitRepositoryOf} from "../../app-management/gitRepositoryOf";
 import {AppSettings, AppSettingsStore} from "../../data-store/AppSettingsStore";
 
 type Switch = "zeroDowntime" | "public";
@@ -44,6 +45,9 @@ class AppsHandler implements RequestHandler {
             case "public":
                 if (request.id) return this.handleSwitch(request, request.id, "public");
                 break;
+            case "repository":
+                if (request.id) return this.handleRepository(request, request.id);
+                break;
             case undefined:
                 if (request.id) return this.handleApp(request, request.id);
                 return this.handleCollection(request);
@@ -53,7 +57,7 @@ class AppsHandler implements RequestHandler {
 
     private changesApps(request : Request) : boolean {
         if (request.subresource === "deploy" || request.subresource === "docs") return true;
-        if (["subdomain", "size", "zero-downtime", "public"].includes(request.subresource ?? "")) return request.method === "PUT";
+        if (["subdomain", "size", "zero-downtime", "public", "repository"].includes(request.subresource ?? "")) return request.method === "PUT";
         return request.subresource === undefined && request.method === "DELETE";
     }
 
@@ -73,10 +77,40 @@ class AppsHandler implements RequestHandler {
         return request.reply(200, { appName, [setting]: settings[setting] });
     }
 
-    private async switchesOf(appName : string) : Promise<Partial<Pick<AppSettings, Switch>>> {
+    private async switchesOf(appName : string) : Promise<Partial<Pick<AppSettings, Switch | "repository">>> {
         if (! this.settings) return {};
-        const { zeroDowntime, public: open } = await this.settings.get(appName);
-        return { zeroDowntime, public: open };
+        const { zeroDowntime, public: open, repository } = await this.settings.get(appName);
+        return { zeroDowntime, public: open, ...(repository ? { repository } : {}) };
+    }
+
+    /* Where the app's source lives, set or cleared by a builder (null clears
+       it). A deploy records it too, from the project's package.json. */
+    private async handleRepository(request : Request, appName : string) : Promise<void> {
+        if (request.method !== "PUT") return request.notFound();
+        if (! this.settings) return request.reply(409, { error: "This platform does not keep app settings" });
+        if (! this.buildLayer.status(appName)) return request.reply(404, { error: `No app named "${appName}"` });
+
+        const body = await request.body() as { repository? : unknown } | undefined;
+        try {
+            const settings = await this.settings.set(appName, { repository: gitRepositoryOf(body?.repository) });
+            return request.reply(200, { appName, repository: settings.repository ?? null });
+        } catch (error) {
+            return request.reply(400, { error: error instanceof Error ? error.message : "Not a git URL" });
+        }
+    }
+
+    /* The repository a deploy names, kept with the app; one that is not a git
+       URL is reported and the deploy goes ahead without it. */
+    private async recordRepository(request : Request, appName : string) : Promise<{ repository? : string, repositoryRefused? : string }> {
+        const named = request.query("repository");
+        if (! this.settings || named === undefined || named === null) return {};
+        try {
+            const repository = gitRepositoryOf(named);
+            if (repository) await this.settings.set(appName, { repository });
+            return repository ? { repository } : {};
+        } catch (error) {
+            return { repositoryRefused: error instanceof Error ? error.message : "Not a git URL" };
+        }
     }
 
     /* How big the app's instance is, which is a builder's to change and costs
@@ -150,6 +184,7 @@ class AppsHandler implements RequestHandler {
                 const address = await this.subdomains?.allocate(appName);
                 return request.reply(202, {
                     ...summary,
+                    ...await this.recordRepository(request, appName),
                     subdomain: address?.subdomain,
                     url: appAddress(appName, address?.subdomain),
                 });
@@ -227,8 +262,9 @@ class AppsHandler implements RequestHandler {
                 const settings = new Map((await this.settings?.list() ?? []).map(each => [each.appName, each]));
                 return request.reply(200, this.buildLayer.list().map(app => {
                     const subdomain = addresses.get(app.appName);
+                    const held = settings.get(app.appName);
                     const switches = this.settings
-                        ? { zeroDowntime: settings.get(app.appName)?.zeroDowntime ?? false, public: settings.get(app.appName)?.public ?? false }
+                        ? { zeroDowntime: held?.zeroDowntime ?? false, public: held?.public ?? false, ...(held?.repository ? { repository: held.repository } : {}) }
                         : {};
                     return { ...app, subdomain, url: appAddress(app.appName, subdomain), ...switches };
                 }));

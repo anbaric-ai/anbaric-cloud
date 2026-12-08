@@ -13,6 +13,7 @@ type AppSettingsView = {
     url? : string,
     zeroDowntime? : boolean,
     public? : boolean,
+    repository? : string,
 };
 
 type AppSettingsChange = {
@@ -20,6 +21,8 @@ type AppSettingsChange = {
     subdomain? : string,
     zeroDowntime? : boolean,
     public? : boolean,
+    // A git URL, or null to clear it.
+    repository? : string | null,
 };
 
 /* What each paid choice costs a month, as the control plane quotes it in the
@@ -46,6 +49,7 @@ class AppSettings {
             ...(app.url ? { url: app.url } : {}),
             ...(typeof app.zeroDowntime === "boolean" ? { zeroDowntime: app.zeroDowntime } : {}),
             ...(typeof app.public === "boolean" ? { public: app.public } : {}),
+            ...(typeof app.repository === "string" ? { repository: app.repository } : {}),
         };
     }
 
@@ -69,6 +73,7 @@ class AppSettings {
         if (change.subdomain !== undefined) await this.client.put(`${path}/subdomain`, { subdomain: change.subdomain });
         if (change.zeroDowntime !== undefined) await this.client.put(`${path}/zero-downtime`, { on: change.zeroDowntime });
         if (change.public !== undefined) await this.client.put(`${path}/public`, { on: change.public });
+        if (change.repository !== undefined) await this.client.put(`${path}/repository`, { repository: change.repository });
         if (change.size !== undefined) await this.client.put(`${path}/size`, { size: change.size });
 
         return this.of(appName);

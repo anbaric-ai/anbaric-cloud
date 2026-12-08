@@ -44,7 +44,7 @@ ${bold("Usage")}
   anbaric app tail [name]                       stream an app's runtime logs to stdout (Ctrl-C to stop)
   anbaric app tear-down [name]                  stop and remove a deployed app (--yes to skip the prompt)
   anbaric app settings [name]                   show an app's instance size, address, zero-downtime and public settings
-  anbaric app set [name]                        change them: --size, --subdomain, --zero-downtime, --public (--yes to skip the prompt)
+  anbaric app set [name]                        change them: --size, --subdomain, --zero-downtime, --public, --repository (--yes to skip the prompt)
   anbaric app docs regenerate [name]            regenerate the app's user docs from its source, without redeploying
   anbaric state-machines                        list registered state machines
   anbaric jobs create <sm-id> <start-state> [k=v ...]  create a job and queue it for processing
@@ -70,6 +70,7 @@ ${bold("Options")} ${dim("(every interactive prompt has a flag, for scripts and 
   --yes                                         app deploy/tear-down/set: don't prompt before replacing, removing or changing what you pay
   --size <small|large|ml|ml_xl>                 app set, app deploy: the instance size (ml and ml_xl are for apps that run ML models)
   --subdomain <label>                           app set: the app's address
+  --repository <git url|none>                   app set: where the app's source lives (deploy reads package.json's "repository")
   --zero-downtime <on|off>                      app set: bring a new version up beside the old one on deploy
   --public <on|off>                             app set: let anyone open the app without signing in
   --name <name>                                 app configure, init: app name, skipping the prompt (init: defaults to the directory name)
@@ -97,6 +98,7 @@ const parse = () => {
                 "subdomain": { type: "string" },
                 "zero-downtime": { type: "string" },
                 "public": { type: "string" },
+                "repository": { type: "string" },
                 "name": { type: "string" },
                 "port": { type: "string" },
                 "state": { type: "string" },
@@ -176,6 +178,7 @@ const settingsChange = () => {
         subdomain: values.subdomain,
         zeroDowntime: onOff(values["zero-downtime"], "zero-downtime"),
         public: onOff(values.public, "public"),
+        repository: values.repository === undefined ? undefined : values.repository === "none" ? null : values.repository,
     };
 };
 

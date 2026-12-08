@@ -12,6 +12,10 @@ type AppSettings = {
        entitlement. Members are still recognised, so other entitlements
        apply. Priced, and off unless the builder turns it on. */
     public : boolean,
+    /* Where the app's source lives, as git can clone it, when its builder
+       has said - so a person or an agent coming to the app later can start
+       from its code. Free, and optional. */
+    repository? : string,
 };
 
 const DEFAULT_SETTINGS : Omit<AppSettings, "appName"> = { zeroDowntime: false, public: false };

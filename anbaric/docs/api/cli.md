@@ -34,8 +34,8 @@ project — they walk up to the nearest `package.json`.
 | `anbaric app status [name]` | Show deploy state (`building`, `draining`, `running`, `failed`, `stopped`), liveness, and recent logs. |
 | `anbaric app tail [name]` | Stream the app's runtime logs. |
 | `anbaric app tear-down [name]` | Stop and remove the app (prompts unless `--yes`). A running app is drained first. |
-| `anbaric app settings [name]` | Show the app's instance size, address, and whether it has zero-downtime deploys and is public, with what each costs. |
-| `anbaric app set [name]` | Change them with `--size`, `--subdomain`, `--zero-downtime` and `--public`. A change that costs more says what it costs a month and prompts unless `--yes`. |
+| `anbaric app settings [name]` | Show the app's instance size, address, git repository, and whether it has zero-downtime deploys and is public, with what each costs. |
+| `anbaric app set [name]` | Change them with `--size`, `--subdomain`, `--zero-downtime`, `--public` and `--repository` (a git URL, or `none`). A change that costs more says what it costs a month and prompts unless `--yes`. |
 
 **Instance sizes.** `small` suits most apps and `large` gets faster compute and
 twice the memory. `ml` (ML Optimized) and `ml_xl` (ML Optimized XL) are for
@@ -47,6 +47,7 @@ on the new instance once it has finished what it has in hand.
 ```bash
 anbaric app set --size ml                 # the app you are in, onto ML Optimized
 anbaric app set crm --public on --yes     # open crm to the public, without the prompt
+anbaric app set crm --repository https://github.com/acme/crm   # where crm's source lives
 anbaric app deploy --size ml              # deploy, then move onto ML Optimized
 ```
 

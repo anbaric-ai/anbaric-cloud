@@ -6,8 +6,11 @@ These tools act on the person's tenant, already signed in as them: they can do e
 
 ## Start here
 
+First call `anbaric_apps` to see the tenant's apps. Then:
+
+- A request about one of them: work on that app, from its `repository` (clone it if it isn't on this machine); never re-scaffold it.
 - A new app: follow the flow below.
-- An existing Anbaric project (it has `.anbaric/app-config.json`): read its code and the guidance; never re-scaffold it.
+- An existing Anbaric project here (it has `.anbaric/app-config.json`): read its code and the guidance.
 - A question about the platform: answer from `anbaric_docs`.
 - A deployed app or its jobs: use `anbaric_apps`, `anbaric_app_status`, `anbaric_app_logs` and the job tools.
 

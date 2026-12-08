@@ -27,8 +27,17 @@ describe("PostgresAppSettingsStore", () => {
 
         const upsert = query.mock.calls[1];
         expect(String(upsert[0])).toContain("ON CONFLICT (app_name) DO UPDATE");
-        expect(upsert[1]).toEqual(["crm", true, false]);
+        expect(upsert[1]).toEqual(["crm", true, false, null]);
         expect(settings).toEqual({ appName: "crm", zeroDowntime: true, public: false });
+    });
+
+    it("keeps an app's repository, and clears it", async () => {
+        const { pool, query } = mockPool([[], [{ app_name: "crm", zero_downtime: false, public: false, repository: "https://github.com/acme/crm" }]]);
+
+        const settings = await new PostgresAppSettingsStore(pool).set("crm", { repository: "https://github.com/acme/crm" });
+
+        expect(query.mock.calls[1][1]).toEqual(["crm", false, false, "https://github.com/acme/crm"]);
+        expect(settings.repository).toBe("https://github.com/acme/crm");
     });
 
     it("lists every configured app and removes one by name", async () => {

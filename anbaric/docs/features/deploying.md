@@ -37,6 +37,19 @@ anbaric jobs watch <job-id>     # follow a job as it progresses
   your app listens on (`process.env.PORT`). `anbaric app configure` creates this
   file, and `app deploy` prompts if it's missing.
 
+## Where the source lives (optional)
+
+If your `package.json` has a `repository`, each deploy records it with the app, as git can clone it:
+
+```json
+{ "repository": "https://github.com/acme/crm" }
+```
+
+Any form npm accepts works (`github:acme/crm`, `{ "type": "git", "url": "..." }`, an `ssh`
+address). It is shown with the app to everyone in the tenant and to their AI agents, so an agent asked
+to change the app can start from its code; a URL with a username or token in it is refused. Set or
+clear it without a deploy with `anbaric app set --repository <url>` (or `none`).
+
 ## What deployment does (and doesn't)
 
 - **No build step.** `npm run build` is never run — your TypeScript is executed

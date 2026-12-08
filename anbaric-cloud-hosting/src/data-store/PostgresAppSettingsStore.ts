@@ -5,9 +5,10 @@ const rowToSettings = (row : any) : AppSettings => ({
     appName: row.app_name,
     zeroDowntime: row.zero_downtime,
     public: row.public,
+    ...(row.repository ? { repository: row.repository } : {}),
 });
 
-const COLUMNS = "app_name, zero_downtime, public";
+const COLUMNS = "app_name, zero_downtime, public, repository";
 
 class PostgresAppSettingsStore implements AppSettingsStore {
 
@@ -22,10 +23,11 @@ class PostgresAppSettingsStore implements AppSettingsStore {
     async set(appName : string, settings : Partial<Omit<AppSettings, "appName">>) : Promise<AppSettings> {
         const merged = { ...(await this.get(appName)), ...settings };
         const result = await this.pool.query(
-            `INSERT INTO app_settings (${COLUMNS}) VALUES ($1, $2, $3)
-             ON CONFLICT (app_name) DO UPDATE SET zero_downtime = EXCLUDED.zero_downtime, public = EXCLUDED.public, updated_at = now()
+            `INSERT INTO app_settings (${COLUMNS}) VALUES ($1, $2, $3, $4)
+             ON CONFLICT (app_name) DO UPDATE SET zero_downtime = EXCLUDED.zero_downtime, public = EXCLUDED.public,
+                 repository = EXCLUDED.repository, updated_at = now()
              RETURNING ${COLUMNS}`,
-            [appName, merged.zeroDowntime, merged.public]);
+            [appName, merged.zeroDowntime, merged.public, merged.repository ?? null]);
         return rowToSettings(result.rows[0]);
     }
 
