@@ -13,7 +13,7 @@ These tools act on the person's tenant, already signed in as them: they can do e
 
 ## Before writing any Anbaric code
 
-Call `anbaric_build_guidance` and follow it exactly. Call `anbaric_ux_guidance` before building a human-facing UI, `anbaric_extended_services_guidance` before fetching web pages or calling a language model, and `anbaric_ml_guidance` before building any score, ranking or classifier. Read the `anbaric_skill_*` tools whose description matches the task; they describe this tenant and win where they differ from the docs. `anbaric_docs` reads any doc by path, e.g. `api/state-machine.md`.
+Call `anbaric_build_guidance` and follow it exactly. Call `anbaric_ux_guidance` before building a human-facing UI, `anbaric_extended_services_guidance` before fetching web pages or calling a language model, and `anbaric_ml_guidance` before building any score, ranking or classifier. Read the `anbaric_skill_*` tools whose description matches the task; they describe this tenant and win where they differ from the docs. `anbaric_docs` reads any doc by path, e.g. `api/state-machine.md`; read `features/apis-and-mcp.md` before giving an app an API or MCP server.
 
 ## Non-negotiable
 

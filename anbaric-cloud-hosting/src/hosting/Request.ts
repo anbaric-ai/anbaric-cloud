@@ -20,6 +20,10 @@ class Request {
        key rather than anyone signing in: no user, no role, and admitted only
        where a handler says operators belong. */
     operator = false;
+    /* Set when the platform took the caller's Authorization header as their
+       sign-in, so it is not passed on to an app: the app is handed the
+       session it stands for instead, as it would be for a browser. */
+    signedInByBearer = false;
 
     readonly api : boolean;
 

@@ -6,6 +6,8 @@ import {UserDirectory} from "../../auth/UserDirectory";
 import {MembershipService} from "../../auth/MembershipService";
 import {Middleware} from "../Middleware";
 import {Request} from "../Request";
+import {appOrigin} from "./appOrigin";
+import {APP_HOST_HEADER, PLATFORM_PATHS} from "./AppHostMiddleware";
 
 type OpenRequestPredicate = (request : Request) => boolean;
 
@@ -59,12 +61,9 @@ class AuthenticationMiddleware implements Middleware {
             return true;
         }
 
-        if (this.tokenAuthenticator?.handles(request.raw)) {
-            const user = await this.tokenAuthenticator.authenticate(request.raw, request.rawResponse);
-            if (!user) return false;
-            request.user = user;
-            if (! await this.admitted(request)) return false;
-            return this.authorized(request);
+        if (this.hasBearer(request)) {
+            const signedIn = await this.signInByBearer(request);
+            if (signedIn !== undefined) return signedIn;
         }
 
         const publicApp = await this.isPublicApp(request);
@@ -85,6 +84,15 @@ class AuthenticationMiddleware implements Middleware {
             const recognised = await this.authenticator?.identify(request.identity ?? request.session, request.raw);
             if (recognised) [request.user, request.tenant] = recognised;
             return this.welcomed(request);
+        }
+
+        /* A program calling an app - an agent's MCP client, a script - is not
+           sent to a login page it cannot use. It is told, as OAuth says, where
+           to find out how to sign in; a person opening a page still gets the
+           login they always have. */
+        if (this.authenticator && this.forApp(request) && ! this.isPageLoad(request) && ! request.identity) {
+            this.challenge(request);
+            return false;
         }
 
         // A state-changing request with no valid session, bound for an
@@ -184,6 +192,65 @@ class AuthenticationMiddleware implements Middleware {
         } catch (error) {
             console.error(`Could not claim what is owed to "${user.id}":`, error);
         }
+    }
+
+    private hasBearer(request : Request) : boolean {
+        return this.rawHeader(request, "authorization").startsWith("Bearer ");
+    }
+
+    private rawHeader(request : Request, name : string) : string {
+        return String(request.raw.headers[name] ?? "");
+    }
+
+    /* A bearer token the platform issued - the session an agent was given
+       when its person signed it in - or a CLI key. Either signs the request
+       in as its person, and an app behind it is handed a session for them, as
+       for a browser. Undefined for a token that is neither, on a public app:
+       that is the app's own business, and it reaches the app untouched. */
+    private async signInByBearer(request : Request) : Promise<boolean | undefined> {
+        const token = this.rawHeader(request, "authorization").slice("Bearer ".length);
+        const session = this.sessionSigner.verify(token);
+        const keyHolder = session ? undefined : await this.tokenAuthenticator?.identify(request.raw);
+
+        if (session || keyHolder) {
+            if (session) [request.user, request.tenant] = session;
+            else request.user = keyHolder;
+            request.signedInByBearer = true;
+            if (! await this.admitted(request)) return false;
+            if (this.sessionSigner.configured) request.session = session ? token : this.sessionSigner.mint(request.user!, request.tenant);
+            return this.authorized(request);
+        }
+
+        if (this.forApp(request) && await this.isPublicApp(request)) return undefined;
+        if (this.forApp(request)) {
+            this.challenge(request);
+            return false;
+        }
+        request.reply(401, { error: "Invalid or expired token - run `anbaric login` to authorize this terminal" });
+        return false;
+    }
+
+    // A request for an app, by its own address or under /app/<name>.
+    private forApp(request : Request) : boolean {
+        if (this.rawHeader(request, APP_HOST_HEADER)) return ! PLATFORM_PATHS.has(request.url.pathname);
+        return ! request.api && request.resource === "app";
+    }
+
+    /* A browser opening a page, as opposed to a script or program asking for
+       data. Browsers say so; one too old to has asked for HTML. */
+    private isPageLoad(request : Request) : boolean {
+        const mode = this.rawHeader(request, "sec-fetch-mode");
+        if (mode) return mode === "navigate";
+        return this.rawHeader(request, "accept").includes("text/html");
+    }
+
+    private challenge(request : Request) : void {
+        if (request.handled) return;
+        request.rawResponse.writeHead(401, {
+            "content-type": "application/json",
+            "www-authenticate": `Bearer resource_metadata="${appOrigin(request)}/.well-known/oauth-protected-resource", scope="anbaric"`,
+        });
+        request.rawResponse.end(JSON.stringify({ error: "invalid_token", error_description: "Sign in to Anbaric: an MCP client or OAuth client can discover how from the WWW-Authenticate header" }));
     }
 
     private isStateChanging(method : string) : boolean {

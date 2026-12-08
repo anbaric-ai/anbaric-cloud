@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
-import {createServer, IncomingMessage, Server, ServerResponse} from "node:http";
+import {createServer, get as httpGet, IncomingMessage, Server, ServerResponse} from "node:http";
 import {AddressInfo} from "node:net";
 import {InMemoryJobPersistence, InMemoryQueue} from "anbaric-state-machine";
 import {QueueMessage} from "anbaric-tsapi";
@@ -72,7 +72,7 @@ const runningApp = (appName : string, appPort : number) : BuildLayer => ({
 describe("public apps", () => {
 
     let upstream : Server;
-    let received : Array<{ method : string, url : string, cookie? : string }>;
+    let received : Array<{ method : string, url : string, cookie? : string, authorization? : string }>;
     let settings : InMemoryAppSettingsStore;
     let server : HostingServer;
     let baseUrl : string;
@@ -81,7 +81,7 @@ describe("public apps", () => {
         process.env.ANBARIC_SESSION_SIGNING_SECRET = SECRET;
         received = [];
         upstream = createServer((request, response) => {
-            received.push({ method: request.method!, url: request.url!, cookie: request.headers.cookie });
+            received.push({ method: request.method!, url: request.url!, cookie: request.headers.cookie, authorization: request.headers.authorization });
             response.end("from the app");
         });
         await new Promise<void>(resolve => upstream.listen(0, "127.0.0.1", resolve));
@@ -115,9 +115,22 @@ describe("public apps", () => {
     };
 
     it("sends an anonymous visitor to a private app to sign in", async () => {
-        const response = await visit("/app/shop/");
+        const status = await new Promise<number>((resolve, reject) => {
+            httpGet(`${baseUrl}/app/shop/`, { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } }, response => {
+                response.resume();
+                resolve(response.statusCode ?? 0);
+            }).on("error", reject);
+        });
 
-        expect(response.status).toBe(302);
+        expect(status).toBe(302);
+        expect(received).toEqual([]);
+    });
+
+    it("tells a program calling a private app how to sign in, rather than sending it to a login page", async () => {
+        const response = await visit("/app/shop/api/orders", { accept: "application/json" });
+
+        expect(response.status).toBe(401);
+        expect(response.headers.get("www-authenticate")).toMatch(/^Bearer resource_metadata=".*\/\.well-known\/oauth-protected-resource"/);
         expect(received).toEqual([]);
     });
 
@@ -237,6 +250,51 @@ describe("public apps", () => {
 
         it("refuses anything but a boolean", async () => {
             expect((await turn("builder", "yes")).status).toBe(400);
+        });
+
+    });
+
+    describe("programs calling an app", () => {
+
+        const atAppHost = (path : string, headers : Record<string, string> = {}) =>
+            fetch(`${baseUrl}${path}`, { headers: { "x-anbaric-app-host": "shop", ...headers }, redirect: "manual" });
+
+        it("lets a program in with a token the platform issued, handing the app the session and not the token", async () => {
+            const response = await atAppHost("/mcp", { authorization: `Bearer ${sessionOf("builder")}` });
+
+            expect(response.status).toBe(200);
+            expect(received[0].authorization).toBeUndefined();
+            expect(sessionUserOf(received[0].cookie)).toBe("builder");
+        });
+
+        it("turns away a token the platform did not issue, saying how to sign in", async () => {
+            const response = await atAppHost("/mcp", { authorization: "Bearer not-ours" });
+
+            expect(response.status).toBe(401);
+            expect(response.headers.get("www-authenticate")).toContain("/.well-known/oauth-protected-resource");
+            expect(received).toEqual([]);
+        });
+
+        it("passes a public app's own keys through to it untouched", async () => {
+            await settings.set("shop", { public: true });
+
+            const response = await atAppHost("/api/orders", { authorization: "Bearer the-apps-own-key" });
+
+            expect(response.status).toBe(200);
+            expect(received[0].authorization).toBe("Bearer the-apps-own-key");
+        });
+
+        it("says on the app's own address where to sign in", async () => {
+            const metadata = await (await atAppHost("/.well-known/oauth-protected-resource")).json();
+
+            expect(metadata.authorization_servers).toEqual([expect.stringMatching(/\/mcp\/acme$/)]);
+            expect(received).toEqual([]);
+        });
+
+        it("keeps every path on an app's address behind sign-in, the platform's agent paths included", async () => {
+            expect((await atAppHost("/mcp/acme", { accept: "application/json" })).status).toBe(401);
+            expect((await atAppHost("/.well-known/security.txt", { accept: "application/json" })).status).toBe(401);
+            expect(received).toEqual([]);
         });
 
     });

@@ -302,6 +302,14 @@ createServer(async (req, res) => {
 }).listen(Number(process.env.PORT ?? 3000));
 ```
 
+## Giving an app an API or MCP server
+
+Serve it from the app itself, on its usual port, at a path such as `/api/...` or `/mcp`; the platform
+signs callers in (people in browsers, and agents with OAuth) and the app reads the person with
+`Human.fromSession(request)`. Answer every request within 30 seconds: for longer work, start a job and
+return its id, with a second tool or route to check it. The full guide, with a working MCP server, is
+`features/apis-and-mcp.md` (`anbaric_docs`).
+
 ## Deeper docs (read on demand — don't dump them all into context)
 
 The platform's own guide. Read the one you need for the task at hand with the `anbaric_docs` tool, by

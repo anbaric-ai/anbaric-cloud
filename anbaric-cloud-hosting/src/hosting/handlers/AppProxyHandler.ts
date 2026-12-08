@@ -167,6 +167,7 @@ class AppProxyHandler implements RequestHandler {
     private forwardHeaders(request : Request, prefix : string) : OutgoingHttpHeaders {
         const headers = this.passThrough(request.raw.headers);
         delete headers.host;
+        if (request.signedInByBearer) delete headers.authorization;
         const cookie = cookiesForApp(headers.cookie === undefined ? undefined : String(headers.cookie), request.user ? request.session : undefined);
         if (cookie === undefined) delete headers.cookie;
         else headers.cookie = cookie;

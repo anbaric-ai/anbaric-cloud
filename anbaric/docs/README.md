@@ -33,6 +33,7 @@ What the framework gives you, one capability at a time.
 - [Traffic](features/traffic.md) — pageviews and visitors per app per hour, in the console
 - [Prompts](features/prompts.md) — versioned model instructions and schemas, saved at startup
 - [Serving a web UI](features/serving-a-web-ui.md) — putting your data on a page
+- [APIs and MCP servers](features/apis-and-mcp.md) — letting programs and AI agents use your app, signed in as your members
 - [The admin console and widgets](features/admin-console-and-widgets.md) — dashboards and plugins
 - [Deploying](features/deploying.md) — from laptop to Anbaric Cloud
 

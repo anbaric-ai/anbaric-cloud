@@ -23,6 +23,11 @@ class TokenAuthenticator {
         return user;
     }
 
+    // The CLI key's owner, without answering for the request when it is not one.
+    async identify(request : IncomingMessage) : Promise<User | undefined> {
+        return this.verifiedUser(String(request.headers.authorization ?? "").slice(BEARER_PREFIX.length));
+    }
+
     private async verifiedUser(token : string) : Promise<User | undefined> {
         const [headerPart, payloadPart, signaturePart] = token.split(".");
         if (!headerPart || !payloadPart || !signaturePart) return undefined;

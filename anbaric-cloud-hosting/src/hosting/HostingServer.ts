@@ -9,6 +9,7 @@ import {ConsumerRegistry} from "../queuing/ConsumerRegistry";
 import {ConsumerRoute, RejectedMessage} from "../queuing/Dispatcher";
 import {InMemoryStateMachineStore} from "../data-store/InMemoryStateMachineStore";
 import {StateMachineStore} from "../data-store/StateMachineStore";
+import {AppDiscoveryMiddleware} from "./middleware/AppDiscoveryMiddleware";
 import {AppProxyHandler} from "./handlers/AppProxyHandler";
 import {AppLinkFallbackHandler} from "./handlers/AppLinkFallbackHandler";
 import {AppsHandler} from "./handlers/AppsHandler";
@@ -59,7 +60,7 @@ import {TrafficReport} from "../reporting/TrafficReport";
 import {AuthenticationMiddleware} from "./middleware/AuthenticationMiddleware";
 import {SessionMiddleware} from "./middleware/SessionMiddleware";
 import {TenantRoutingMiddleware} from "./middleware/TenantRoutingMiddleware";
-import {AppHostMiddleware} from "./middleware/AppHostMiddleware";
+import {AppHostMiddleware, APP_HOST_HEADER} from "./middleware/AppHostMiddleware";
 import {AppSignInMiddleware} from "./middleware/AppSignInMiddleware";
 import {PublicApps} from "./PublicApps";
 import {LoadedPlugin} from "../plugins/Plugin";
@@ -227,10 +228,11 @@ class HostingServer {
         /* An agent's MCP client signs in through the OAuth beside the server,
            and proves itself to the server with the token it got, so neither
            goes through the browser login - except the consent page, which is
-           where the person signs in and says yes. */
-        const forAgents = (request : Request) =>
+           where the person signs in and says yes. Only on the platform's own
+           address: on an app's, every path is the app's and behind sign-in. */
+        const forAgents = (request : Request) => ! request.header(APP_HOST_HEADER) && (
             request.url.pathname.startsWith("/.well-known/") ||
-            (request.url.pathname.startsWith("/mcp/") && ! request.url.pathname.endsWith("/oauth/authorize"));
+            (request.url.pathname.startsWith("/mcp/") && ! request.url.pathname.endsWith("/oauth/authorize")));
 
         const openRequests = (request : Request) =>
             forAgents(request) ||
@@ -258,6 +260,7 @@ class HostingServer {
             new SessionMiddleware(),
             new TenantRoutingMiddleware(tenant),
             new AppSignInMiddleware(authenticator),
+            new AppDiscoveryMiddleware(() => mcpAddress.base),
             authentication,
             /* After authentication and before routing: an app reached by its own
                hostname owns every path on it, so nothing of the platform's would
