@@ -79,7 +79,25 @@ const fetchLogs = async (api : PlatformApi, appName : string, lines : number) : 
    that teach it to build an Anbaric app, and drive the platform as the person
    it signed in as. Deploying is not here - it needs the project's files, so it
    is the CLI's job on the person's own machine. */
+/* The tenant's apps, as the start guide ends with them: enough to tell a
+   request about one of them from a new app. */
+const appsSection = async (api : PlatformApi) : Promise<string> => {
+    const apps = await api.get("/apps").catch(() => undefined) as Array<Record<string, any>> | undefined;
+    if (! apps) return "## This tenant's apps\n\nThey could not be listed just now; call `anbaric_apps` to try again.";
+    if (apps.length === 0) return "## This tenant's apps\n\nNone yet: whatever the user asks for is a new app.";
+
+    const lines = apps.map(app => `- **${app.appName}** (${app.status})${app.url ? `, ${app.url}` : ""}${app.repository ? `, source: ${app.repository}` : ""}`);
+    return `## This tenant's apps\n\n${lines.join("\n")}`;
+};
+
 const mcpTools = (api : PlatformApi, docs : PlatformDocs) : Array<McpTool> => [
+    {
+        name: "anbaric_start",
+        description: "Call this FIRST in every session, before answering anything about Anbaric or writing any code. "
+            + "Returns the rules every Anbaric app follows, which guide to read next for the task in hand, and the tenant's existing apps with their addresses and git repositories.",
+        inputSchema: noInput,
+        run: async () => `${await docs.read("agents/start.md")}\n\n${await appsSection(api)}`,
+    },
     {
         name: "anbaric_build_guidance",
         description: "Read this BEFORE writing any Anbaric code, and follow it exactly: the complete guide to building an Anbaric app - "
@@ -139,7 +157,7 @@ const mcpTools = (api : PlatformApi, docs : PlatformDocs) : Array<McpTool> => [
     {
         name: "anbaric_apps",
         description: "List the apps deployed to the tenant: each one's status, address and, where its builder recorded one, the git repository its source lives in. "
-            + "Call this first in a session, so a request about an existing app works on that app - from its repository, cloned if it is not on this machine - rather than starting a new one.",
+            + "anbaric_start lists them too; call this to see them again or in more detail.",
         inputSchema: noInput,
         run: () => api.get("/apps"),
     },

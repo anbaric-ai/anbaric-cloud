@@ -144,7 +144,7 @@ class McpHandler implements RequestHandler {
             return {
                 messages: [{
                     role: "user" as const,
-                    content: { type: "text" as const, text: `Build ${what} on Anbaric. First call anbaric_build_guidance and follow it exactly.` },
+                    content: { type: "text" as const, text: `Build ${what} on Anbaric. First call anbaric_start, then anbaric_build_guidance, and follow them exactly.` },
                 }],
             };
         });

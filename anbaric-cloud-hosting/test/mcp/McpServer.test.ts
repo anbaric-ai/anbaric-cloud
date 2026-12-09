@@ -121,7 +121,7 @@ describe("the tenant's MCP server", () => {
         expect(names).not.toContain("anbaric_deploy");
         const whoami = await client.callTool({ name: "anbaric_whoami", arguments: {} }) as { content : Array<{ text : string }> };
         expect(JSON.parse(whoami.content[0].text)).toMatchObject({ id: "ada" });
-        expect(client.getInstructions()).toContain("anbaric_build_guidance");
+        expect(client.getInstructions()).toContain("anbaric_start");
         await client.close();
     });
 
@@ -135,6 +135,16 @@ describe("the tenant's MCP server", () => {
         expect(guide.content[0].text).toContain("state machine");
         expect(listing.content[0].text).toContain("api/state-machine.md");
         expect(escape.isError).toBe(true);
+        await client.close();
+    });
+
+    it("starts an agent with the rules and the tenant's apps", async () => {
+        const client = await connected((await signIn()).access_token);
+
+        const started = await client.callTool({ name: "anbaric_start", arguments: {} }) as { content : Array<{ text : string }> };
+
+        expect(started.content[0].text).toContain("design system");
+        expect(started.content[0].text).toContain("## This tenant's apps");
         await client.close();
     });
 

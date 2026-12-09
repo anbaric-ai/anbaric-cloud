@@ -6,7 +6,7 @@ argument-hint: [what to build]
 
 Build what the user asked for: **$ARGUMENTS**
 
-Use the **anbaric** MCP server. First call `anbaric_build_guidance` and follow it exactly.
+Use the **anbaric** MCP server. First call `anbaric_start`, then `anbaric_build_guidance`, and follow them exactly.
 
 If the `anbaric_*` MCP tools aren't available, tell the user to connect their tenant's Anbaric MCP
 server first. Its URL is on the console's **Manage keys** page. To add it:

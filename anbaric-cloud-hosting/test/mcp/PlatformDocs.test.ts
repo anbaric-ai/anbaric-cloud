@@ -6,7 +6,7 @@ describe("PlatformDocs", () => {
     it("lists and reads the docs the anbaric package ships", async () => {
         const docs = new PlatformDocs();
 
-        expect(await docs.list()).toEqual(expect.arrayContaining(["agents/building.md", "agents/instructions.md", "api/state-machine.md"]));
+        expect(await docs.list()).toEqual(expect.arrayContaining(["agents/building.md", "agents/instructions.md", "agents/start.md", "api/state-machine.md"]));
         expect(await docs.read("agents/skill.md")).toContain("name: anbaric");
     });
 
@@ -23,8 +23,11 @@ describe("PlatformDocs", () => {
         await expect(docs.read("../../anbaric/docs/../package.json")).rejects.toThrow("No doc");
     });
 
-    it("keeps the preloaded instructions within what an agent is shown", async () => {
-        expect((await new PlatformDocs().read("agents/instructions.md")).length).toBeLessThan(4096);
+    it("keeps the preloaded instructions within what an agent is shown, and pointing at the start guide", async () => {
+        const instructions = await new PlatformDocs().read("agents/instructions.md");
+
+        expect(instructions.length).toBeLessThan(4096);
+        expect(instructions).toContain("anbaric_start");
     });
 
 });
