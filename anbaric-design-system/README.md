@@ -54,6 +54,13 @@ design-system/
 
 ---
 
+## Using it in an app
+
+Apps built on Anbaric copy the design system into `vendor/` and bundle their UI with esbuild when
+they start; [`anbaric/docs/patterns/design-system.md`](../anbaric/docs/patterns/design-system.md)
+has the commands, the page to serve with its fonts, and a working example. Import `tokens.css` then
+`base.css` once, and lay pages out with `PageLayout` and `AppNav`.
+
 ## How it's wired into a consuming app
 
 The design system is a sibling package consumed via a `file:` dependency, so

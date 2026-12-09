@@ -145,9 +145,11 @@ Call `anbaric_extended_services_guidance` before fetching pages or calling a lan
 prioritising): it says which model suits the data and has complete examples. An app that infers must run
 on the `ml` instance size; say so, with its price, and move it with `anbaric_app_configure` once agreed.
 
-### 3. Serve a UI (any Node/TS UI you like)
-Anbaric is UI-agnostic — plain HTML/CSS (simplest, zero deps; see the CRM sample), or React, or
-whatever the user asks for. Wire routes that call `startJob`/`updateJob` and read from the store.
+### 3. Serve a UI with the Anbaric design system
+Build the UI in React with the Anbaric design system ([`patterns/design-system.md`](../patterns/design-system.md)),
+unless the user asks for a different design system or look. Wire routes that call
+`startJob`/`updateJob` and read from the store, and render what they return with the design
+system's components.
 
 **Read [`patterns/ux-practices.md`](../patterns/ux-practices.md) before you build a human-facing UI**
 (or call the `anbaric_ux_guidance` MCP tool). Anbaric apps are asynchronous: `updateJob` returns once the
@@ -159,11 +161,14 @@ the machine's persistence, `serializeJob` it) and `fetch` it from the page. Neve
 to show progress (no form-`POST`-then-redirect, meta refresh or `location.reload()`); a full refresh
 is only the fallback when the client cannot run script. [`patterns/first-app.md`](../patterns/first-app.md)
 shows the shape.
-**If the user hasn't asked for a particular design system or look, you may use the Anbaric design
-system** — design tokens, brand assets and React components:
-https://github.com/anbaric-ai/anbaric-cloud/tree/main/anbaric-design-system. It is not published to
-npm, so copy in `tokens.css` and the components you need rather than adding a dependency. If the user
-did ask for something specific (Tailwind, MUI, plain CSS, their own kit), use that — their choice wins.
+**Build every UI with the Anbaric design system** - its tokens, base styles, brand assets and React
+components - unless the user has asked for a different design system or look (Tailwind, MUI, plain
+CSS, their own kit), in which case theirs wins. It is not on npm: copy it into the app's `vendor/`
+from https://github.com/anbaric-ai/anbaric-cloud/tree/main/anbaric-design-system and bundle the UI
+with esbuild when the app starts. [`patterns/design-system.md`](../patterns/design-system.md) has the
+exact commands, the page to serve (with the fonts) and a working `App.tsx`; follow it rather than
+styling by hand. Use a component wherever one exists, and the tokens for every colour, space, radius
+and type size.
 **If the app has a left nav, use the design system's `AppNav` without an `account`.** That is the app
 variant: the mark at the top, the app's own pages, and "Built with Anbaric" at the foot. Never pass
 `account` from an app — the avatar menu is the console's, and an app has no identity or actions to

@@ -1,0 +1,29 @@
+/* =============================================================
+   PageLayout — the content column beside the AppNav rail, which is fixed
+   and full height, so the column is offset by the rail's width plus one
+   --space-lg inset. Depends on tokens.css.
+   ============================================================= */
+
+.ds-app-layout {
+  --nav-w: 14rem;
+}
+
+.ds-app-layout__main {
+  min-width: 0;
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.ds-app-layout--with-nav .ds-app-layout__main {
+  margin-left: calc(var(--nav-w) + var(--space-lg));
+  transition: margin-left 200ms ease;
+}
+
+@media (max-width: 40rem) {
+  .ds-app-layout--with-nav .ds-app-layout__main {
+    margin-left: var(--ds-nav-rail-w, 3.25rem);
+    padding: var(--space-md) var(--space-md) var(--space-md) var(--space-sm);
+  }
+}

@@ -13,6 +13,7 @@
   },
   "exports": {
     "./tokens.css": "./tokens.css",
+    "./base.css": "./base.css",
     "./components/Card": "./components/Card/index.ts",
     "./components/Section": "./components/Section/index.ts",
     "./components/AvatarMenu": "./components/AvatarMenu/index.ts",
@@ -30,6 +31,7 @@
     "./components/ColumnChart": "./components/ColumnChart/index.ts",
     "./components/StackedAreaChart": "./components/StackedAreaChart/index.ts",
     "./components/LineChart": "./components/LineChart/index.ts",
+    "./components/PageLayout": "./components/PageLayout/index.ts",
     "./components/Tooltip": "./components/Tooltip/index.ts",
     "./components/OptionsMenu": "./components/OptionsMenu/index.ts",
     "./components/ConcentrationCurve": "./components/ConcentrationCurve/index.ts",

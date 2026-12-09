@@ -1,0 +1,28 @@
+/* =============================================================
+   Base page styles for anything built with the design system: the box
+   model, the body in the brand's face and haze, and the icon font the
+   components use. Import after tokens.css. The fonts themselves are
+   loaded by the page (see README: "Using it in an app").
+   ============================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--gradient-primary-haze);
+  background-attachment: fixed;
+  color: var(--color-foreground);
+  font-family: var(--font-body);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.5;
+}
+
+.material-symbols-rounded {
+  line-height: 1;
+  font-variation-settings: 'opsz' 24, 'wght' 400, 'GRAD' 0, 'FILL' 0;
+}

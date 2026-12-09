@@ -20,9 +20,9 @@ createServer((request, response) => {
 Serving HTTP is **optional** — a built-in admin process answers the platform's
 liveness check on a separate port, so an app with no web server still deploys.
 
-Serve trivial pages directly like this; build richer UIs with React and the
-Anbaric design system (`anbaric-design-system`). `sample-apps/crm` is a complete
-worked example.
+Serve trivial pages directly like this; build real UIs with React and the
+Anbaric design system, as [Building a UI with the Anbaric design system](../patterns/design-system.md)
+shows.
 
 ## How the proxy routes to you
 

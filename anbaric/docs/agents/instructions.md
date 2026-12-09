@@ -24,6 +24,7 @@ Call `anbaric_build_guidance` and follow it exactly. Call `anbaric_ux_guidance` 
 - Model the domain as state machines (`StateMachine`, `State`, `Action`/`Await`, `Transition`, typed `PropertyDefinition`s) with jobs and actors. Each entity's lifecycle is a machine: a CRM customer is a job moving lead → contacted → qualified → won/lost, not a row.
 - No generic CRUD service, no ORM/REST-only design, no plain JavaScript, no framework app with Anbaric bolted on.
 - A working *Anbaric* app is the success criterion, not merely a working app.
+- Build every UI with the Anbaric design system: copy it into the app and use its components and tokens, as `patterns/design-system.md` shows (`anbaric_ux_guidance` returns it). Only use another design system or look if the user asks for one.
 
 ## Flow: local first
 

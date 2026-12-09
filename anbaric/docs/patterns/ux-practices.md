@@ -87,14 +87,12 @@ Without it, the same thing by hand - the ident lives at
 </a>
 ```
 
-## Styling (optional)
+## Styling
 
-If the user hasn't asked for a particular look, you may use the **Anbaric design
-system** — design tokens, brand assets and React components:
-<https://github.com/anbaric-ai/anbaric-cloud/tree/main/anbaric-design-system>.
-It isn't published to npm, so copy in `tokens.css` and the components you need
-rather than adding a dependency. If the user asked for something specific —
-Tailwind, MUI, plain CSS, their own kit — use that instead; their choice wins.
+Build the UI with the **Anbaric design system** - tokens, base styles, brand assets and React
+components - unless the user has asked for a different design system or look, in which case theirs
+wins. [Building a UI with the Anbaric design system](design-system.md) shows how to copy it into the
+app, bundle it and lay out a page.
 
 ## See also
 

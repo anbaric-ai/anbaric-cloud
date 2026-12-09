@@ -15,7 +15,7 @@ const APP_SIZES = ["small", "large", "ml", "ml_xl"];
 
 const SIZE_NAMES : Record<string, string> = { small: "Small", large: "Large", ml: "ML Optimized", ml_xl: "ML Optimized XL" };
 
-const UX_DOCS = ["patterns/ux-practices.md"];
+const UX_DOCS = ["patterns/design-system.md", "patterns/ux-practices.md"];
 
 const EXTENDED_SERVICES_DOCS = ["extended-services/README.md", "extended-services/web-pages.md", "extended-services/completions.md"];
 
@@ -104,7 +104,7 @@ const mcpTools = (api : PlatformApi, docs : PlatformDocs) : Array<McpTool> => [
     },
     {
         name: "anbaric_ux_guidance",
-        description: "Read this BEFORE building any human-facing UI for an Anbaric app. Anbaric apps are asynchronous - submitting a form hands work to a state machine rather than completing it - so a UI that neither acknowledges the submission nor follows the job afterwards reads as broken even when it is working. Returns the platform's UX practices: acknowledging an update immediately, polling the job until it settles (at most once per second), surfacing failed jobs, and optional styling guidance.",
+        description: "Read this BEFORE building any human-facing UI for an Anbaric app. Every UI is built with the Anbaric design system unless the user asks for another: this returns how to copy it into the app, bundle it and use its components. Anbaric apps are also asynchronous - submitting a form hands work to a state machine rather than completing it - so a UI that neither acknowledges the submission nor follows the job afterwards reads as broken even when it is working. Returns the platform's UX practices: acknowledging an update immediately, polling the job until it settles (at most once per second), surfacing failed jobs.",
         inputSchema: noInput,
         run: () => docs.joined(UX_DOCS),
     },
