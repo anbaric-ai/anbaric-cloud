@@ -46,7 +46,7 @@ const summary = await new Completions().complete({
 Usage is measured in four units, which you can see on your tenant's costs page:
 
 - **Web reads**: each page fetched or file downloaded.
-- **LLM credits**: an easy completion is 1 credit, medium is 2 and hard is 4.
+- **LLM credits**: an easy completion is 1 credit, medium is 2, hard is 4 and expert is 8.
 - **Training minutes**: machine learning training, by the minute on each class
   of machine. Inference is part of your app's instance.
 - **Storage**: what you keep for machine learning, by the GB a month.

@@ -130,7 +130,7 @@ const mcpTools = (api : PlatformApi, docs : PlatformDocs) : Array<McpTool> => [
         name: "anbaric_extended_services_guidance",
         description: "Read this BEFORE building anything that reads web pages or calls a language model in an Anbaric app. "
             + "Anbaric Extended Services give apps hosted in Anbaric Cloud smart web page retrieval (pages and file downloads from sites that refuse plain requests) "
-            + "and LLM completions at a difficulty (easy, medium, hard) with schema-conforming JSON output, with no provider keys or accounts. "
+            + "and LLM completions at a difficulty (easy, medium, hard, expert) with schema-conforming JSON output, with no provider keys or accounts. "
             + "They only work for apps deployed to Anbaric Cloud. Returns how to use the anbaric-extended-services package and what each call costs in credits.",
         inputSchema: noInput,
         run: () => docs.joined(EXTENDED_SERVICES_DOCS),
@@ -195,7 +195,7 @@ const mcpTools = (api : PlatformApi, docs : PlatformDocs) : Array<McpTool> => [
         name: "anbaric_price_list",
         description: "Everything that costs money on this tenant, in its currency, and the allowances it has: each app size by the month and the day, "
             + "zero-downtime deploys and public apps, seats beyond the free ones, Anbaric Extended Services (the tenant's own daily Free Tier of LLM credits and web reads, "
-            + "how many credits an easy, medium or hard completion takes, and what each credit and web read costs beyond it), and machine learning "
+            + "how many credits an easy, medium, hard or expert completion takes, and what each credit and web read costs beyond it), and machine learning "
             + "(training per hour on each class of machine, billed by the minute, and storage per GB a month). "
             + "An invoiced tenant pays what its agreement says: it is shown its Fair Usage Policy and no prices. "
             + "Use it to answer what something will cost, or to compare options, before suggesting a change; quote the figures as given.",

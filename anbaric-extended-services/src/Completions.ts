@@ -1,9 +1,9 @@
 import {ExtendedServicesClient} from "./ExtendedServicesClient.js";
 
 /* How hard a completion is. The service chooses a model to suit: easy is
-   fast and cheap, hard is the most capable. Easy counts as 1 credit, medium
-   as 2 and hard as 4. */
-type Difficulty = "easy" | "medium" | "hard";
+   fast and cheap, expert is the most capable and thinks hardest. Easy counts
+   as 1 credit, medium as 2, hard as 4 and expert as 8. */
+type Difficulty = "easy" | "medium" | "hard" | "expert";
 
 /* A PDF the model reads alongside the input, as base64. */
 type CompletionAttachment = {

@@ -30,7 +30,7 @@ const scored = await new Completions().complete<{ relevance : number }>({
 | `input` | What it does it to: a string or any JSON value |
 | `inputSchema` | Optional; the input is checked against it before the model is called |
 | `outputSchema` | The JSON Schema the answer must conform to |
-| `difficulty` | `easy`, `medium` or `hard`; medium when not given |
+| `difficulty` | `easy`, `medium`, `hard` or `expert`; medium when not given |
 | `attachments` | PDFs the model reads with the input: `{ fileName, contentType: "application/pdf", data }`, with `data` as base64 |
 
 ## Choosing a difficulty
@@ -39,7 +39,8 @@ const scored = await new Completions().complete<{ relevance : number }>({
 |---|---|---|
 | `easy` | 1 | Classifying, extracting fields, short summaries, scoring at volume |
 | `medium` | 2 | Most reasoning over a document; the default |
-| `hard` | 4 | Multi-step reasoning, long or subtle documents, where quality matters most |
+| `hard` | 4 | Multi-step reasoning, long or subtle documents |
+| `expert` | 8 | The hardest analysis, where a wrong answer is costly; slower, as the model thinks longer |
 
 Start easy for anything you run at volume, and move up only when the results
 need it. Calling a tool or correcting an answer to fit the schema is another
